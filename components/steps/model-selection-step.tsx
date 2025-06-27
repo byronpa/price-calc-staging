@@ -1,0 +1,93 @@
+"use client"
+
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { useQuote } from "@/context/quote-context"
+import { productModels } from "@/data/wolf-valley-products"
+
+export function ModelSelectionStep() {
+  const { state, dispatch } = useQuote()
+
+  const availableModels = productModels.filter((model) => model.productType === state.selectedProductType)
+
+  const handleModelSelect = (model: any) => {
+    dispatch({ type: "SET_PRODUCT", payload: model })
+    dispatch({
+      type: "SET_DIMENSIONS",
+      payload: {
+        width: model.baseDimensions.width,
+        length: model.baseDimensions.length,
+        wallHeight: model.baseDimensions.height,
+      },
+    })
+  }
+
+  const handleNext = () => {
+    dispatch({ type: "SET_STEP", payload: 3 }) // Changed from 3 to 3
+  }
+
+  const handleBack = () => {
+    dispatch({ type: "SET_STEP", payload: 1 }) // Changed from 1 to 1
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="text-center">
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">Select Model</h2>
+        <p className="text-gray-600">Choose from our {state.selectedProductType?.replace("-", " ")} models</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {availableModels.map((model) => (
+          <Card
+            key={model.id}
+            className={`cursor-pointer transition-all hover:shadow-lg ${
+              state.product?.id === model.id ? "ring-2 ring-blue-500 bg-blue-50" : "hover:bg-gray-50"
+            }`}
+            onClick={() => handleModelSelect(model)}
+          >
+            <CardHeader>
+              <div className="flex justify-between items-start">
+                <CardTitle className="text-lg">{model.name}</CardTitle>
+                <Badge variant="secondary">
+                  {model.baseDimensions.width}' × {model.baseDimensions.length}'
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <p className="text-gray-600 mb-4">{model.description}</p>
+              <div className="space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-sm text-gray-500">Dimensions:</span>
+                  <span className="text-sm font-medium">
+                    {model.baseDimensions.width}' × {model.baseDimensions.length}' × {model.baseDimensions.height}'
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm text-gray-500">Square Footage:</span>
+                  <span className="text-sm font-medium">
+                    {model.baseDimensions.width * model.baseDimensions.length} sq ft
+                  </span>
+                </div>
+                <div className="flex justify-between items-center pt-2 border-t">
+                  <span className="font-semibold">Starting Price:</span>
+                  <span className="text-2xl font-bold text-green-600">${model.basePrice.toLocaleString()}</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <div className="flex justify-between">
+        <Button variant="outline" onClick={handleBack}>
+          Back: Product Type
+        </Button>
+        <Button onClick={handleNext} disabled={!state.product}>
+          Next: Customize Dimensions
+        </Button>
+      </div>
+    </div>
+  )
+}
