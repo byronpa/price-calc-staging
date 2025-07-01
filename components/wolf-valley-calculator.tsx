@@ -102,7 +102,7 @@ export function WolfValleyCalculator() {
 
         {/* Footer */}
         <div className="mt-8 text-center text-sm text-gray-500">
-          <p>© 2024 Wolf Valley Buildings. All rights reserved.</p>
+          <p> © 2024 Wolf Valley Buildings. All rights reserved.</p>
           <p className="mt-1">Prices subject to change. Quote valid for 30 days.</p>
         </div>
       </div>
