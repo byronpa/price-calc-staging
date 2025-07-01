@@ -3,7 +3,8 @@
 @tailwind utilities;
 
 body {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-stellar), "Oswald", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif;
+  letter-spacing: 0.6px; /* Following STELLAR spacing of 600 */
 }
 
 @layer utilities {
@@ -20,19 +21,19 @@ body {
     --card-foreground: 0 0% 3.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
+    --primary: 221 59% 16%; /* Wolf Valley Navy */
     --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
+    --secondary: 33 23% 78%; /* Wolf Valley Beige */
+    --secondary-foreground: 221 59% 16%;
     --muted: 0 0% 96.1%;
     --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
+    --accent: 4 59% 57%; /* Wolf Valley Red */
+    --accent-foreground: 0 0% 98%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
     --border: 0 0% 89.8%;
     --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
+    --ring: 221 59% 16%; /* Wolf Valley Navy */
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;
@@ -47,6 +48,12 @@ body {
     --sidebar-accent-foreground: 240 5.9% 10%;
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+
+    /* Wolf Valley Brand Colors */
+    --wv-navy: 221 59% 16%;
+    --wv-red: 4 59% 57%;
+    --wv-beige: 33 23% 78%;
+    --wv-gray: 0 0% 75%;
   }
   .dark {
     --background: 0 0% 3.9%;
@@ -91,4 +98,89 @@ body {
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* STELLAR Typography Classes - Following Brand Guidelines */
+.stellar-heading {
+  font-family: var(--font-stellar);
+  font-weight: 700; /* Bold */
+  letter-spacing: 0.6px; /* STELLAR spacing of 600 */
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+.stellar-subheading {
+  font-family: var(--font-stellar);
+  font-weight: 600; /* Medium */
+  letter-spacing: 0.6px; /* STELLAR spacing of 600 */
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.stellar-body {
+  font-family: var(--font-stellar);
+  font-weight: 400; /* Regular */
+  letter-spacing: 0.6px; /* STELLAR spacing of 600 */
+  line-height: 1.4;
+}
+
+.stellar-button {
+  font-family: var(--font-stellar);
+  font-weight: 600; /* Medium */
+  letter-spacing: 0.6px; /* STELLAR spacing of 600 */
+  text-transform: uppercase;
+}
+
+/* Wolf Valley Brand Typography - Legacy support */
+.wv-heading {
+  @apply stellar-heading;
+}
+
+.wv-subheading {
+  @apply stellar-subheading;
+}
+
+/* Custom animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* Smooth transitions for cards */
+.card-hover {
+  transition: all 0.2s ease-in-out;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
 }

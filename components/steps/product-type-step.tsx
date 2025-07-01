@@ -1,42 +1,42 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useQuote } from "@/context/quote-context"
-import { Home, Building, Warehouse, TreePine } from "lucide-react"
+import { Home, Warehouse, BuildingIcon as Barn, Wrench } from "lucide-react"
 
 const productTypes = [
   {
     id: "tiny-homes",
     name: "Tiny Homes",
-    description: "Complete finished tiny homes ready for living",
+    description: "Fully finished custom tiny homes with premium interiors",
     icon: Home,
-    color: "bg-blue-500",
-    priceRange: "$55,000 - $185,000",
+    color: "blue",
+    features: ["Complete interior finish", "Premium appliances", "Move-in ready", "11 model options"],
   },
   {
     id: "cabin-shells",
     name: "Cabin Shells",
-    description: "Basic cabin structure ready for custom finishing",
-    icon: Building,
-    color: "bg-green-500",
-    priceRange: "$35,000 - $125,000",
-  },
-  {
-    id: "sheds",
-    name: "Sheds",
-    description: "Storage and workshop solutions",
+    description: "Structural shells ready for your custom interior",
     icon: Warehouse,
-    color: "bg-orange-500",
-    priceRange: "$2,500 - $16,000",
+    color: "green",
+    features: ["Structural frame", "Exterior finish", "Windows & doors", "DIY interior ready"],
   },
   {
     id: "animal-shelters",
     name: "Animal Shelters",
-    description: "Loafing sheds for livestock and horses",
-    icon: TreePine,
-    color: "bg-amber-500",
-    priceRange: "$4,500 - $18,000",
+    description: "Durable loafing sheds and livestock shelters",
+    icon: Barn,
+    color: "amber",
+    features: ["Weather resistant", "Multiple sizes", "Optional gates", "Tack room available"],
+  },
+  {
+    id: "sheds",
+    name: "Sheds & Storage",
+    description: "Utility sheds, offices, and storage solutions",
+    icon: Wrench,
+    color: "purple",
+    features: ["Multiple styles", "Office options", "Lofted designs", "Custom sizes"],
   },
 ]
 
@@ -45,9 +45,6 @@ export function ProductTypeStep() {
 
   const handleProductTypeSelect = (productType: string) => {
     dispatch({ type: "SET_PRODUCT_TYPE", payload: productType })
-  }
-
-  const handleNext = () => {
     dispatch({ type: "SET_STEP", payload: 2 })
   }
 
@@ -55,44 +52,95 @@ export function ProductTypeStep() {
     dispatch({ type: "SET_STEP", payload: 0 })
   }
 
+  const getColorClasses = (color: string) => {
+    const colors = {
+      blue: {
+        border: "border-blue-200 hover:border-blue-400",
+        bg: "bg-blue-50 hover:bg-blue-100",
+        icon: "text-blue-600",
+        button: "bg-blue-600 hover:bg-blue-700",
+      },
+      green: {
+        border: "border-green-200 hover:border-green-400",
+        bg: "bg-green-50 hover:bg-green-100",
+        icon: "text-green-600",
+        button: "bg-green-600 hover:bg-green-700",
+      },
+      amber: {
+        border: "border-amber-200 hover:border-amber-400",
+        bg: "bg-amber-50 hover:bg-amber-100",
+        icon: "text-amber-600",
+        button: "bg-amber-600 hover:bg-amber-700",
+      },
+      purple: {
+        border: "border-purple-200 hover:border-purple-400",
+        bg: "bg-purple-50 hover:bg-purple-100",
+        icon: "text-purple-600",
+        button: "bg-purple-600 hover:bg-purple-700",
+      },
+    }
+    return colors[color as keyof typeof colors] || colors.blue
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
+      {/* Header */}
       <div className="text-center">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">Select Product Type</h2>
-        <p className="text-gray-600">Choose the type of building you're interested in</p>
+        <h3 className="text-2xl font-bold text-gray-900 mb-2">Choose Your Product Type</h3>
+        <p className="text-gray-600 max-w-2xl mx-auto">
+          Select the type of building that best fits your needs. Each category offers different levels of completion and
+          customization options.
+        </p>
       </div>
 
+      {/* Product Type Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {productTypes.map((type) => {
-          const IconComponent = type.icon
+          const Icon = type.icon
+          const colors = getColorClasses(type.color)
+
           return (
             <Card
               key={type.id}
-              className={`cursor-pointer transition-all hover:shadow-lg ${
-                state.selectedProductType === type.id ? "ring-2 ring-blue-500 bg-blue-50" : "hover:bg-gray-50"
-              }`}
+              className={`border-2 ${colors.border} ${colors.bg} transition-all duration-200 hover:shadow-lg cursor-pointer group`}
               onClick={() => handleProductTypeSelect(type.id)}
             >
-              <CardContent className="p-6 text-center">
-                <div className={`w-16 h-16 ${type.color} rounded-full flex items-center justify-center mx-auto mb-4`}>
-                  <IconComponent className="w-8 h-8 text-white" />
+              <CardHeader className="text-center pb-4">
+                <div
+                  className={`inline-flex items-center justify-center w-16 h-16 rounded-full bg-white shadow-md mb-4 group-hover:scale-110 transition-transform duration-200`}
+                >
+                  <Icon className={`w-8 h-8 ${colors.icon}`} />
                 </div>
-                <h3 className="font-semibold text-lg mb-2">{type.name}</h3>
-                <p className="text-sm text-gray-600 mb-3">{type.description}</p>
-                <p className="text-sm font-semibold text-green-600">{type.priceRange}</p>
+                <CardTitle className="text-xl font-bold text-gray-900">{type.name}</CardTitle>
+                <p className="text-gray-600 text-sm">{type.description}</p>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <ul className="space-y-2 mb-6">
+                  {type.features.map((feature, index) => (
+                    <li key={index} className="flex items-center text-sm text-gray-700">
+                      <div className={`w-2 h-2 rounded-full ${colors.icon.replace("text-", "bg-")} mr-3`} />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+                <Button
+                  className={`w-full ${colors.button} text-white font-semibold py-2 shadow-md hover:shadow-lg transition-all duration-200`}
+                  onClick={() => handleProductTypeSelect(type.id)}
+                >
+                  Select {type.name}
+                </Button>
               </CardContent>
             </Card>
           )
         })}
       </div>
 
-      <div className="flex justify-between">
-        <Button variant="outline" onClick={handleBack}>
-          Back: Customer Info
+      {/* Navigation */}
+      <div className="flex justify-between pt-6">
+        <Button variant="outline" onClick={handleBack} size="lg">
+          ← Back to Customer Info
         </Button>
-        <Button onClick={handleNext} disabled={!state.selectedProductType}>
-          Next: Select Model
-        </Button>
+        <div className="text-sm text-gray-500 flex items-center">Click any product type to continue</div>
       </div>
     </div>
   )

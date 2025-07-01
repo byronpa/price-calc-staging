@@ -24,11 +24,11 @@ export function ModelSelectionStep() {
   }
 
   const handleNext = () => {
-    dispatch({ type: "SET_STEP", payload: 3 }) // Changed from 3 to 3
+    dispatch({ type: "SET_STEP", payload: 3 })
   }
 
   const handleBack = () => {
-    dispatch({ type: "SET_STEP", payload: 1 }) // Changed from 1 to 1
+    dispatch({ type: "SET_STEP", payload: 1 })
   }
 
   return (

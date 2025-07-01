@@ -1,184 +1,384 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import { useQuote } from "@/context/quote-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { useQuote } from "@/context/quote-context"
+import { User, Phone, Mail, Building, MapPin } from "lucide-react"
 
 export function CustomerInfoStep() {
   const { state, dispatch } = useQuote()
   const [formData, setFormData] = useState({
     firstName: state.customer.firstName || "",
     lastName: state.customer.lastName || "",
+    phone: state.customer.phone || "",
+    email: state.customer.email || "",
     company: state.customer.company || "",
     address: state.customer.address || "",
     city: state.customer.city || "",
     state: state.customer.state || "",
-    zip: state.customer.zip || "",
-    phone: state.customer.phone || "",
-    email: state.customer.email || "",
+    zipCode: state.customer.zipCode || "",
+    salesRepName: state.salesRep.name || "",
+    salesRepPhone: state.salesRep.phone || "",
+    salesRepEmail: state.salesRep.email || "",
   })
 
-  const [salesRepData, setSalesRepData] = useState({
-    name: state.salesRep.name || "",
-    phone: state.salesRep.phone || "",
-    email: state.salesRep.email || "",
+  const [errors, setErrors] = useState({
+    firstName: "",
+    lastName: "",
+    phone: "",
+    email: "",
+    salesRepName: "",
+    salesRepPhone: "",
+    salesRepEmail: "",
   })
 
-  const handleNext = () => {
-    dispatch({ type: "SET_CUSTOMER", payload: formData })
-    dispatch({ type: "SET_SALES_REP", payload: salesRepData })
-    dispatch({ type: "SET_STEP", payload: 1 }) // Go to Product Type step
+  const [isFormValid, setIsFormValid] = useState(false)
+
+  const validateEmail = (email: string) => {
+    if (!email) return true // Email is optional
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    return emailRegex.test(email)
   }
 
-  const isValid = formData.firstName && formData.lastName && formData.phone && salesRepData.name
+  const validatePhone = (phone: string) => {
+    if (!phone) return false // Phone is required
+    const phoneRegex = /^[+]?[1-9][\d]{0,15}$|^[$$]?[\d]{3}[$$]?[\s-]?[\d]{3}[\s-]?[\d]{4}$/
+    return phoneRegex.test(phone.replace(/[\s\-$$$$]/g, ""))
+  }
+
+  const validateForm = () => {
+    const newErrors = {
+      firstName: "",
+      lastName: "",
+      phone: "",
+      email: "",
+      salesRepName: "",
+      salesRepPhone: "",
+      salesRepEmail: "",
+    }
+
+    // Required field validations
+    if (!formData.firstName.trim()) {
+      newErrors.firstName = "First name is required"
+    }
+
+    if (!formData.lastName.trim()) {
+      newErrors.lastName = "Last name is required"
+    }
+
+    if (!formData.phone.trim()) {
+      newErrors.phone = "Phone number is required"
+    } else if (!validatePhone(formData.phone)) {
+      newErrors.phone = "Please enter a valid phone number"
+    }
+
+    if (formData.email && !validateEmail(formData.email)) {
+      newErrors.email = "Please enter a valid email address"
+    }
+
+    if (!formData.salesRepName.trim()) {
+      newErrors.salesRepName = "Sales rep name is required"
+    }
+
+    if (formData.salesRepPhone && !validatePhone(formData.salesRepPhone)) {
+      newErrors.salesRepPhone = "Please enter a valid phone number"
+    }
+
+    if (formData.salesRepEmail && !validateEmail(formData.salesRepEmail)) {
+      newErrors.salesRepEmail = "Please enter a valid email address"
+    }
+
+    setErrors(newErrors)
+
+    // Check if form is valid (no errors and required fields filled)
+    const hasErrors = Object.values(newErrors).some((error) => error !== "")
+    const requiredFieldsFilled =
+      formData.firstName.trim() && formData.lastName.trim() && formData.phone.trim() && formData.salesRepName.trim()
+
+    return !hasErrors && requiredFieldsFilled
+  }
+
+  const handleInputChange = (field: string, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }))
+
+    // Clear specific field error when user starts typing
+    if (errors[field as keyof typeof errors]) {
+      setErrors((prev) => ({ ...prev, [field]: "" }))
+    }
+  }
+
+  // Validate form whenever formData changes
+  useEffect(() => {
+    const isValid = validateForm()
+    setIsFormValid(isValid)
+  }, [formData])
+
+  const handleContinue = () => {
+    if (!validateForm()) {
+      return
+    }
+
+    // Update context with customer info
+    dispatch({
+      type: "SET_CUSTOMER",
+      payload: {
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        phone: formData.phone,
+        email: formData.email,
+        company: formData.company,
+        address: formData.address,
+        city: formData.city,
+        state: formData.state,
+        zipCode: formData.zipCode,
+      },
+    })
+
+    // Update context with sales rep info
+    dispatch({
+      type: "SET_SALES_REP",
+      payload: {
+        name: formData.salesRepName,
+        phone: formData.salesRepPhone,
+        email: formData.salesRepEmail,
+      },
+    })
+
+    // Move to next step
+    dispatch({ type: "SET_STEP", payload: 1 })
+  }
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Customer Information</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="first-name">First Name *</Label>
-              <Input
-                id="first-name"
-                value={formData.firstName}
-                onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                placeholder="Enter first name"
-              />
-            </div>
-            <div>
-              <Label htmlFor="last-name">Last Name *</Label>
-              <Input
-                id="last-name"
-                value={formData.lastName}
-                onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                placeholder="Enter last name"
-              />
-            </div>
-          </div>
+    <div className="max-w-6xl mx-auto p-6">
+      {/* Header */}
+      <div className="text-center mb-8">
+        <User className="w-16 h-16 mx-auto mb-4 text-gray-400" />
+        <h2 className="text-2xl font-bold text-wv-navy stellar-heading mb-2">LET'S GET STARTED</h2>
+        <p className="text-gray-600 stellar-body">We'll need some basic information to create your custom quote</p>
+      </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* Form */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Customer Information */}
+        <Card className="border-gray-200">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-wv-navy stellar-subheading">
+              <User className="w-5 h-5" />
+              CUSTOMER INFORMATION
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="firstName" className="stellar-body text-sm font-medium">
+                  First Name <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="firstName"
+                  placeholder="Enter first name"
+                  value={formData.firstName}
+                  onChange={(e) => handleInputChange("firstName", e.target.value)}
+                  className={`mt-1 ${errors.firstName ? "border-red-500" : ""}`}
+                />
+                {errors.firstName && <p className="text-red-500 text-xs mt-1">{errors.firstName}</p>}
+              </div>
+              <div>
+                <Label htmlFor="lastName" className="stellar-body text-sm font-medium">
+                  Last Name <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="lastName"
+                  placeholder="Enter last name"
+                  value={formData.lastName}
+                  onChange={(e) => handleInputChange("lastName", e.target.value)}
+                  className={`mt-1 ${errors.lastName ? "border-red-500" : ""}`}
+                />
+                {errors.lastName && <p className="text-red-500 text-xs mt-1">{errors.lastName}</p>}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="phone" className="stellar-body text-sm font-medium flex items-center gap-1">
+                  <Phone className="w-4 h-4" />
+                  Phone <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="phone"
+                  placeholder="(555) 123-4567"
+                  value={formData.phone}
+                  onChange={(e) => handleInputChange("phone", e.target.value)}
+                  className={`mt-1 ${errors.phone ? "border-red-500" : ""}`}
+                />
+                {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
+              </div>
+              <div>
+                <Label htmlFor="email" className="stellar-body text-sm font-medium flex items-center gap-1">
+                  <Mail className="w-4 h-4" />
+                  Email
+                </Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="john@example.com"
+                  value={formData.email}
+                  onChange={(e) => handleInputChange("email", e.target.value)}
+                  className={`mt-1 ${errors.email ? "border-red-500" : ""}`}
+                />
+                {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
+              </div>
+            </div>
+
             <div>
-              <Label htmlFor="phone">Phone *</Label>
+              <Label htmlFor="company" className="stellar-body text-sm font-medium flex items-center gap-1">
+                <Building className="w-4 h-4" />
+                Company (Optional)
+              </Label>
               <Input
-                id="phone"
-                value={formData.phone}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                placeholder="Enter phone number"
+                id="company"
+                placeholder="Company name"
+                value={formData.company}
+                onChange={(e) => handleInputChange("company", e.target.value)}
+                className="mt-1"
               />
             </div>
+
             <div>
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="address" className="stellar-body text-sm font-medium flex items-center gap-1">
+                <MapPin className="w-4 h-4" />
+                Address
+              </Label>
               <Input
-                id="email"
+                id="address"
+                placeholder="Street address"
+                value={formData.address}
+                onChange={(e) => handleInputChange("address", e.target.value)}
+                className="mt-1"
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <Label htmlFor="city" className="stellar-body text-sm font-medium">
+                  City
+                </Label>
+                <Input
+                  id="city"
+                  placeholder="City"
+                  value={formData.city}
+                  onChange={(e) => handleInputChange("city", e.target.value)}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="state" className="stellar-body text-sm font-medium">
+                  State
+                </Label>
+                <Input
+                  id="state"
+                  placeholder="TX"
+                  value={formData.state}
+                  onChange={(e) => handleInputChange("state", e.target.value)}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="zipCode" className="stellar-body text-sm font-medium">
+                  ZIP Code
+                </Label>
+                <Input
+                  id="zipCode"
+                  placeholder="12345"
+                  value={formData.zipCode}
+                  onChange={(e) => handleInputChange("zipCode", e.target.value)}
+                  className="mt-1"
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Sales Representative */}
+        <Card className="border-gray-200">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-wv-red stellar-subheading">
+              <User className="w-5 h-5" />
+              SALES REPRESENTATIVE
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="salesRepName" className="stellar-body text-sm font-medium">
+                  Sales Rep Name <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="salesRepName"
+                  placeholder="11111"
+                  value={formData.salesRepName}
+                  onChange={(e) => handleInputChange("salesRepName", e.target.value)}
+                  className={`mt-1 ${errors.salesRepName ? "border-red-500" : ""}`}
+                />
+                {errors.salesRepName && <p className="text-red-500 text-xs mt-1">{errors.salesRepName}</p>}
+              </div>
+              <div>
+                <Label htmlFor="salesRepPhone" className="stellar-body text-sm font-medium flex items-center gap-1">
+                  <Phone className="w-4 h-4" />
+                  Phone
+                </Label>
+                <Input
+                  id="salesRepPhone"
+                  placeholder="1111111"
+                  value={formData.salesRepPhone}
+                  onChange={(e) => handleInputChange("salesRepPhone", e.target.value)}
+                  className={`mt-1 ${errors.salesRepPhone ? "border-red-500" : ""}`}
+                />
+                {errors.salesRepPhone && <p className="text-red-500 text-xs mt-1">{errors.salesRepPhone}</p>}
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="salesRepEmail" className="stellar-body text-sm font-medium flex items-center gap-1">
+                <Mail className="w-4 h-4" />
+                Email
+              </Label>
+              <Input
+                id="salesRepEmail"
                 type="email"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="Enter email address"
+                placeholder="josedarl12345@gmail.com"
+                value={formData.salesRepEmail}
+                onChange={(e) => handleInputChange("salesRepEmail", e.target.value)}
+                className={`mt-1 ${errors.salesRepEmail ? "border-red-500" : ""}`}
               />
+              {errors.salesRepEmail && <p className="text-red-500 text-xs mt-1">{errors.salesRepEmail}</p>}
             </div>
-          </div>
 
-          <div>
-            <Label htmlFor="company">Company (Optional)</Label>
-            <Input
-              id="company"
-              value={formData.company}
-              onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-              placeholder="Enter company name"
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="address">Address</Label>
-            <Input
-              id="address"
-              value={formData.address}
-              onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-              placeholder="Enter address"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <Label htmlFor="city">City</Label>
-              <Input
-                id="city"
-                value={formData.city}
-                onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                placeholder="Enter city"
-              />
+            {/* Sales Rep Tips */}
+            <div className="bg-blue-50 p-4 rounded-lg">
+              <h4 className="stellar-subheading text-sm font-medium text-blue-900 mb-2">SALES REP TIPS:</h4>
+              <ul className="text-sm text-blue-800 space-y-1 stellar-body">
+                <li>• Your info will appear on the final quote</li>
+                <li>• Customer will receive your contact details</li>
+                <li>• This helps with follow up and support</li>
+              </ul>
             </div>
-            <div>
-              <Label htmlFor="state">State</Label>
-              <Input
-                id="state"
-                value={formData.state}
-                onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                placeholder="Enter state"
-              />
-            </div>
-            <div>
-              <Label htmlFor="zip">ZIP Code</Label>
-              <Input
-                id="zip"
-                value={formData.zip}
-                onChange={(e) => setFormData({ ...formData, zip: e.target.value })}
-                placeholder="Enter ZIP code"
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Sales Representative</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="sales-name">Sales Rep Name *</Label>
-              <Input
-                id="sales-name"
-                value={salesRepData.name}
-                onChange={(e) => setSalesRepData({ ...salesRepData, name: e.target.value })}
-                placeholder="Enter sales rep name"
-              />
-            </div>
-            <div>
-              <Label htmlFor="sales-phone">Sales Rep Phone</Label>
-              <Input
-                id="sales-phone"
-                value={salesRepData.phone}
-                onChange={(e) => setSalesRepData({ ...salesRepData, phone: e.target.value })}
-                placeholder="Enter sales rep phone"
-              />
-            </div>
-          </div>
-
-          <div>
-            <Label htmlFor="sales-email">Sales Rep Email</Label>
-            <Input
-              id="sales-email"
-              type="email"
-              value={salesRepData.email}
-              onChange={(e) => setSalesRepData({ ...salesRepData, email: e.target.value })}
-              placeholder="Enter sales rep email"
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="flex justify-end">
-        <Button onClick={handleNext} disabled={!isValid}>
-          Start Quote
+      {/* Continue Button */}
+      <div className="flex justify-center mt-8">
+        <Button
+          onClick={handleContinue}
+          disabled={!isFormValid}
+          className={`px-8 py-3 text-lg stellar-button transition-colors duration-200 ${
+            isFormValid ? "bg-black hover:bg-gray-800 text-white" : "bg-gray-400 text-gray-600 cursor-not-allowed"
+          }`}
+        >
+          CONTINUE TO PRODUCT SELECTION →
         </Button>
       </div>
     </div>
