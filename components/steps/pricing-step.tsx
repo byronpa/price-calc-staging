@@ -1,299 +1,261 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
+import { useQuote } from "@/context/quote-context"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { useQuote } from "@/context/quote-context"
-import { deliveryOptions } from "@/data/wolf-valley-products"
+import { Separator } from "@/components/ui/separator"
+import { Badge } from "@/components/ui/badge"
+import { Calculator, Truck, Home, CreditCard } from "lucide-react"
+import type { CheckedState } from "@radix-ui/react-checkbox"
 
 export function PricingStep() {
   const { state, dispatch } = useQuote()
-  const [discount, setDiscount] = useState(state.pricing.discount || 0)
-  const [taxRate, setTaxRate] = useState(state.pricing.taxRate || 6.5)
-  const [selectedDelivery, setSelectedDelivery] = useState(state.delivery?.id || "pickup")
+  const [isRentToOwn, setIsRentToOwn] = useState(false)
+  const [downPayment, setDownPayment] = useState(0)
   const [deliveryDistance, setDeliveryDistance] = useState(0)
-  const [rtoEnabled, setRtoEnabled] = useState(state.rto.enabled || false)
-  const [rtoTerm, setRtoTerm] = useState(state.rto.term || 36)
-  const [rtoInterestRate, setRtoInterestRate] = useState(state.rto.interestRate || 12)
 
-  // Calculate adjusted base price based on dimensions
-  const baseDimensions = state.product?.baseDimensions
-  const currentDimensions = state.dimensions
-  const baseSqFt = baseDimensions ? baseDimensions.width * baseDimensions.length : 0
-  const currentSqFt = currentDimensions ? (currentDimensions.width || 0) * (currentDimensions.length || 0) : 0
-  const sizeMultiplier = baseSqFt > 0 ? currentSqFt / baseSqFt : 1
-  const adjustedBasePrice = state.product ? Math.round(state.product.basePrice * sizeMultiplier) : 0
+  // Calculate base price from selected product and options
+  const calculateBasePrice = () => {
+    if (!state.product) return 0
 
-  const optionsPrice = state.options.filter((opt) => opt.selected).reduce((sum, opt) => sum + opt.price, 0)
+    const basePrice = state.product.basePrice || 0
+    const optionsTotal = state.options?.reduce((sum, option) => sum + (option.price || 0), 0) || 0
 
-  // Calculate delivery price
-  const delivery = deliveryOptions.find((d) => d.id === selectedDelivery)
-  let deliveryPrice = 0
-  if (delivery) {
-    deliveryPrice = delivery.basePrice
-    if (delivery.pricePerMile && deliveryDistance > 50) {
-      deliveryPrice += (deliveryDistance - 50) * delivery.pricePerMile
-    }
+    return basePrice + optionsTotal
   }
 
-  const subtotal = adjustedBasePrice + optionsPrice + deliveryPrice
-  const discountAmount = (subtotal * discount) / 100
-  const afterDiscount = subtotal - discountAmount
-  const taxAmount = (afterDiscount * taxRate) / 100
-  const total = afterDiscount + taxAmount
+  // Calculate delivery price based on updated distance rules
+  const calculateDeliveryPrice = () => {
+    if (deliveryDistance <= 150) return 0 // Free delivery up to 150 miles
+    return (deliveryDistance - 150) * 20 // $20 per mile over 150 miles
+  }
 
-  // RTO Calculations
-  const rtoDownPayment = total * 0.1 // 10% down payment
-  const rtoFinanceAmount = total - rtoDownPayment
-  const monthlyInterestRate = rtoInterestRate / 100 / 12
-  const rtoMonthlyPayment =
-    rtoFinanceAmount > 0 && monthlyInterestRate > 0
-      ? (rtoFinanceAmount * (monthlyInterestRate * Math.pow(1 + monthlyInterestRate, rtoTerm))) /
-        (Math.pow(1 + monthlyInterestRate, rtoTerm) - 1)
-      : 0
-  const rtoTotalOfPayments = rtoDownPayment + rtoMonthlyPayment * rtoTerm
+  // Calculate subtotal
+  const calculateSubtotal = () => {
+    return calculateBasePrice()
+  }
 
-  useEffect(() => {
+  // Calculate total
+  const calculateTotal = () => {
+    const subtotal = calculateSubtotal()
+    const delivery = calculateDeliveryPrice()
+    return subtotal + delivery - downPayment
+  }
+
+  // Calculate monthly payment for rent-to-own
+  const calculateMonthlyPayment = () => {
+    if (!isRentToOwn) return 0
+    const total = calculateTotal()
+    return Math.round((total * 1.2) / 60) // 60 months with 20% markup
+  }
+
+  const handleRentToOwnChange = (checked: CheckedState) => {
+    setIsRentToOwn(checked === true)
+  }
+
+  const handleNext = () => {
     dispatch({
       type: "SET_PRICING",
       payload: {
-        subtotal,
-        discount,
-        discountAmount,
-        deliveryPrice,
-        taxRate,
-        taxAmount,
-        total,
+        subtotal: calculateSubtotal(),
+        deliveryPrice: calculateDeliveryPrice(),
+        total: calculateTotal(),
+        downPayment,
       },
     })
 
     dispatch({
-      type: "SET_DELIVERY",
-      payload: delivery || null,
+      type: "SET_STEP",
+      payload: state.currentStep + 1,
     })
-
-    dispatch({
-      type: "SET_RTO",
-      payload: {
-        enabled: rtoEnabled,
-        downPayment: rtoDownPayment,
-        monthlyPayment: rtoMonthlyPayment,
-        term: rtoTerm,
-        interestRate: rtoInterestRate,
-        totalOfPayments: rtoTotalOfPayments,
-      },
-    })
-  }, [
-    discount,
-    taxRate,
-    selectedDelivery,
-    deliveryDistance,
-    rtoEnabled,
-    rtoTerm,
-    rtoInterestRate,
-    subtotal,
-    total,
-    delivery,
-  ])
-
-  const handleNext = () => {
-    dispatch({ type: "SET_STEP", payload: 6 })
   }
 
   const handleBack = () => {
-    dispatch({ type: "SET_STEP", payload: 4 })
+    dispatch({
+      type: "SET_STEP",
+      payload: state.currentStep - 1,
+    })
   }
+
+  const canProceed = state.product && state.dimensions
 
   return (
     <div className="space-y-6">
-      <div className="text-center">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">Pricing & Delivery</h2>
-        <p className="text-gray-600">Review pricing and select delivery options</p>
+      {/* Header */}
+      <div className="text-center space-y-2">
+        <div className="flex items-center justify-center space-x-2">
+          <Calculator className="w-6 h-6 text-wv-red" />
+          <h2 className="stellar-heading text-2xl text-wv-navy">Pricing & Payment</h2>
+        </div>
+        <p className="stellar-body text-wv-gray">Review pricing details and configure payment options</p>
       </div>
 
-      {/* Pricing Breakdown */}
+      {/* Quote Summary */}
       <Card>
         <CardHeader>
-          <CardTitle>Pricing Summary</CardTitle>
+          <CardTitle className="flex items-center space-x-2">
+            <Home className="w-5 h-5" />
+            <span>Quote Summary</span>
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <div className="flex justify-between">
-              <span>Base Price ({state.product?.name}):</span>
-              <span className="font-semibold">${adjustedBasePrice.toLocaleString()}</span>
+          {/* Selected Product */}
+          {state.product && (
+            <div className="flex justify-between items-center">
+              <span className="stellar-body">
+                {state.product.name}
+                {state.dimensions && (
+                  <span className="text-wv-gray ml-2">
+                    ({state.dimensions.width || 0}' × {state.dimensions.length || 0}')
+                  </span>
+                )}
+              </span>
+              <span className="stellar-subheading">${(state.product.basePrice || 0).toLocaleString()}</span>
             </div>
-            <div className="flex justify-between">
-              <span>Options & Upgrades:</span>
-              <span className="font-semibold">${optionsPrice.toLocaleString()}</span>
+          )}
+
+          {/* Selected Options */}
+          {state.options && state.options.length > 0 && (
+            <div className="space-y-2">
+              <div className="stellar-subheading text-wv-navy">Options & Upgrades:</div>
+              {state.options.map((option) => (
+                <div key={option.id} className="flex justify-between items-center pl-4">
+                  <span className="stellar-body text-sm">{option.name}</span>
+                  <span className="stellar-body text-sm">${(option.price || 0).toLocaleString()}</span>
+                </div>
+              ))}
             </div>
-            <div className="flex justify-between">
-              <span>Delivery:</span>
-              <span className="font-semibold">${deliveryPrice.toLocaleString()}</span>
+          )}
+
+          <Separator />
+
+          {/* Delivery */}
+          <div className="space-y-3">
+            <div className="flex items-center space-x-2">
+              <Truck className="w-4 h-4" />
+              <Label htmlFor="delivery-distance">Delivery Distance (miles from Itasca, TX)</Label>
             </div>
-            <hr />
-            <div className="flex justify-between text-lg">
-              <span>Subtotal:</span>
-              <span className="font-semibold">${subtotal.toLocaleString()}</span>
+            <Input
+              id="delivery-distance"
+              type="number"
+              value={deliveryDistance}
+              onChange={(e) => setDeliveryDistance(Number(e.target.value))}
+              placeholder="Enter distance from Itasca, TX"
+              min="0"
+            />
+            <div className="flex justify-between items-center">
+              <span className="stellar-body">Delivery:</span>
+              <span className="stellar-subheading">${calculateDeliveryPrice().toLocaleString()}</span>
             </div>
+            {deliveryDistance <= 150 && (
+              <Badge variant="secondary" className="text-green-600">
+                Free delivery within 150 miles
+              </Badge>
+            )}
+            {deliveryDistance > 150 && (
+              <Badge variant="secondary" className="text-orange-600">
+                ${((deliveryDistance - 150) * 20).toLocaleString()} for {deliveryDistance - 150} miles over 150
+              </Badge>
+            )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="discount">Discount (%)</Label>
-              <Input
-                id="discount"
-                type="number"
-                min="0"
-                max="50"
-                step="0.1"
-                value={discount}
-                onChange={(e) => setDiscount(Number.parseFloat(e.target.value) || 0)}
-              />
-            </div>
-            <div>
-              <Label htmlFor="tax-rate">Tax Rate (%)</Label>
-              <Input
-                id="tax-rate"
-                type="number"
-                min="0"
-                max="15"
-                step="0.1"
-                value={taxRate}
-                onChange={(e) => setTaxRate(Number.parseFloat(e.target.value) || 0)}
-              />
-            </div>
-          </div>
+          <Separator />
 
+          {/* Totals */}
           <div className="space-y-2">
-            {discount > 0 && (
-              <div className="flex justify-between text-red-600">
-                <span>Discount ({discount}%):</span>
-                <span>-${discountAmount.toLocaleString()}</span>
+            <div className="flex justify-between">
+              <span className="stellar-body">Subtotal:</span>
+              <span className="stellar-subheading">${calculateSubtotal().toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="stellar-body">Delivery:</span>
+              <span className="stellar-subheading">${calculateDeliveryPrice().toLocaleString()}</span>
+            </div>
+            {downPayment > 0 && (
+              <div className="flex justify-between text-green-600">
+                <span className="stellar-body">Down Payment:</span>
+                <span className="stellar-subheading">-${downPayment.toLocaleString()}</span>
               </div>
             )}
-            <div className="flex justify-between">
-              <span>Tax ({taxRate}%):</span>
-              <span>${taxAmount.toLocaleString()}</span>
-            </div>
-            <hr />
-            <div className="flex justify-between text-xl font-bold">
-              <span>TOTAL:</span>
-              <span className="text-green-600">${total.toLocaleString()}</span>
+            <Separator />
+            <div className="flex justify-between text-lg">
+              <span className="stellar-subheading text-wv-navy">Total:</span>
+              <span className="stellar-subheading text-wv-red">${calculateTotal().toLocaleString()}</span>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Delivery Options */}
+      {/* Payment Options */}
       <Card>
         <CardHeader>
-          <CardTitle>Delivery Options</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <RadioGroup value={selectedDelivery} onValueChange={setSelectedDelivery}>
-            {deliveryOptions.map((option) => (
-              <div key={option.id} className="flex items-center space-x-2">
-                <RadioGroupItem value={option.id} id={option.id} />
-                <Label htmlFor={option.id} className="flex-1 cursor-pointer">
-                  <div className="flex justify-between items-center">
-                    <div>
-                      <span className="font-medium">{option.name}</span>
-                      <p className="text-sm text-gray-500">{option.description}</p>
-                    </div>
-                    <span className="font-semibold">
-                      {option.basePrice === 0 ? "Free" : `$${option.basePrice.toLocaleString()}`}
-                      {option.pricePerMile && ` + $${option.pricePerMile}/mile`}
-                    </span>
-                  </div>
-                </Label>
-              </div>
-            ))}
-          </RadioGroup>
-
-          {selectedDelivery !== "pickup" && (
-            <div className="mt-4">
-              <Label htmlFor="delivery-distance">Delivery Distance (miles)</Label>
-              <Input
-                id="delivery-distance"
-                type="number"
-                min="0"
-                max="500"
-                value={deliveryDistance}
-                onChange={(e) => setDeliveryDistance(Number.parseInt(e.target.value) || 0)}
-                placeholder="Enter distance from our facility"
-              />
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Rent-to-Own Options */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Rent-to-Own Option</CardTitle>
+          <CardTitle className="flex items-center space-x-2">
+            <CreditCard className="w-5 h-5" />
+            <span>Payment Options</span>
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center space-x-2">
-            <Checkbox id="rto-enabled" checked={rtoEnabled} onCheckedChange={setRtoEnabled} />
-            <Label htmlFor="rto-enabled">Enable Rent-to-Own</Label>
+          {/* Down Payment */}
+          <div className="space-y-2">
+            <Label htmlFor="down-payment">Down Payment (Optional)</Label>
+            <Input
+              id="down-payment"
+              type="number"
+              value={downPayment}
+              onChange={(e) => setDownPayment(Number(e.target.value))}
+              placeholder="Enter down payment amount"
+              min="0"
+              max={calculateSubtotal() + calculateDeliveryPrice()}
+            />
           </div>
 
-          {rtoEnabled && (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="rto-term">Term (months)</Label>
-                  <Input
-                    id="rto-term"
-                    type="number"
-                    min="12"
-                    max="60"
-                    value={rtoTerm}
-                    onChange={(e) => setRtoTerm(Number.parseInt(e.target.value) || 36)}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="rto-interest">Interest Rate (%)</Label>
-                  <Input
-                    id="rto-interest"
-                    type="number"
-                    min="0"
-                    max="25"
-                    step="0.1"
-                    value={rtoInterestRate}
-                    onChange={(e) => setRtoInterestRate(Number.parseFloat(e.target.value) || 12)}
-                  />
-                </div>
-              </div>
+          {/* Rent-to-Own Option */}
+          <div className="space-y-3">
+            <div className="flex items-center space-x-2">
+              <Checkbox id="rent-to-own" checked={isRentToOwn} onCheckedChange={handleRentToOwnChange} />
+              <Label htmlFor="rent-to-own" className="stellar-subheading">
+                Rent-to-Own Option
+              </Label>
+            </div>
 
+            {isRentToOwn && (
               <div className="bg-blue-50 p-4 rounded-lg space-y-2">
-                <div className="flex justify-between">
-                  <span>Down Payment (10%):</span>
-                  <span className="font-semibold">${rtoDownPayment.toLocaleString()}</span>
+                <div className="stellar-subheading text-wv-navy">Rent-to-Own Details:</div>
+                <div className="space-y-1 text-sm">
+                  <div className="flex justify-between">
+                    <span>Monthly Payment:</span>
+                    <span className="font-semibold">${calculateMonthlyPayment().toLocaleString()}/month</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Term:</span>
+                    <span>60 months</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Total Cost:</span>
+                    <span>${(calculateMonthlyPayment() * 60).toLocaleString()}</span>
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span>Monthly Payment:</span>
-                  <span className="font-semibold">${rtoMonthlyPayment.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between text-sm text-gray-600">
-                  <span>Total of Payments:</span>
-                  <span>${rtoTotalOfPayments.toLocaleString()}</span>
+                <div className="text-xs text-wv-gray mt-2">
+                  * Rent-to-own includes a 20% financing fee. You own the building after 60 payments.
                 </div>
               </div>
-            </>
-          )}
+            )}
+          </div>
         </CardContent>
       </Card>
 
-      <div className="flex justify-between">
-        <Button variant="outline" onClick={handleBack}>
-          Back: Options & Upgrades
+      {/* Navigation */}
+      <div className="flex justify-between pt-6">
+        <Button variant="outline" onClick={handleBack} className="stellar-button-outline bg-transparent">
+          Back
         </Button>
-        <Button onClick={handleNext}>Generate Quote</Button>
+        <Button onClick={handleNext} disabled={!canProceed} className="stellar-button-primary">
+          Continue to Final Quote
+        </Button>
       </div>
     </div>
   )

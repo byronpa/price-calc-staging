@@ -3,14 +3,14 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useQuote } from "@/context/quote-context"
-import { buildingOptions } from "@/data/buildings"
-import type { BuildingOption } from "@/types/quote"
+import { productModels } from "@/data/wolf-valley-products"
+import type { ProductModel } from "@/types/quote"
 
 export function BuildingSelectionStep() {
   const { state, dispatch } = useQuote()
 
-  const handleBuildingSelect = (building: BuildingOption) => {
-    dispatch({ type: "SET_BUILDING", payload: building })
+  const handleBuildingSelect = (building: ProductModel) => {
+    dispatch({ type: "SET_PRODUCT", payload: building })
   }
 
   const handleNext = () => {
@@ -29,11 +29,11 @@ export function BuildingSelectionStep() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {buildingOptions.map((building) => (
+            {productModels.map((building) => (
               <Card
                 key={building.id}
                 className={`cursor-pointer transition-all hover:shadow-md ${
-                  state.building?.id === building.id ? "ring-2 ring-blue-500 bg-blue-50" : "hover:bg-gray-50"
+                  state.product?.id === building.id ? "ring-2 ring-blue-500 bg-blue-50" : "hover:bg-gray-50"
                 }`}
                 onClick={() => handleBuildingSelect(building)}
               >
@@ -52,7 +52,7 @@ export function BuildingSelectionStep() {
         <Button variant="outline" onClick={handleBack}>
           Back: Customer Info
         </Button>
-        <Button onClick={handleNext} disabled={!state.building}>
+        <Button onClick={handleNext} disabled={!state.product}>
           Next: Building Dimensions
         </Button>
       </div>

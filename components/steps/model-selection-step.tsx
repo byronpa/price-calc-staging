@@ -31,11 +31,24 @@ export function ModelSelectionStep() {
     dispatch({ type: "SET_STEP", payload: 1 })
   }
 
+  const getProductTypeLabel = () => {
+    switch (state.selectedProductType) {
+      case "tiny-homes":
+        return "Finished Tiny Homes"
+      case "cabin-shells":
+        return "Cabin Shells"
+      case "partial-cabins":
+        return "Partial Cabins"
+      default:
+        return "Models"
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="text-center">
         <h2 className="text-2xl font-bold text-gray-900 mb-2">Select Model</h2>
-        <p className="text-gray-600">Choose from our {state.selectedProductType?.replace("-", " ")} models</p>
+        <p className="text-gray-600">Choose from our {getProductTypeLabel()} collection</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -56,7 +69,7 @@ export function ModelSelectionStep() {
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-gray-600 mb-4">{model.description}</p>
+              <p className="text-gray-600 mb-4 text-sm">{model.description}</p>
               <div className="space-y-2">
                 <div className="flex justify-between">
                   <span className="text-sm text-gray-500">Dimensions:</span>
@@ -66,13 +79,23 @@ export function ModelSelectionStep() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-sm text-gray-500">Square Footage:</span>
-                  <span className="text-sm font-medium">
-                    {model.baseDimensions.width * model.baseDimensions.length} sq ft
-                  </span>
+                  <span className="text-sm font-medium">{model.squareFootage} sq ft</span>
                 </div>
+                {model.bedrooms > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-500">Bed/Bath:</span>
+                    <span className="text-sm font-medium">
+                      {model.bedrooms} Bed / {model.bathrooms} Bath
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between items-center pt-2 border-t">
-                  <span className="font-semibold">Starting Price:</span>
-                  <span className="text-2xl font-bold text-green-600">${model.basePrice.toLocaleString()}</span>
+                  <span className="font-semibold">{model.maxPrice ? "Price Range:" : "Starting Price:"}</span>
+                  <span className="text-lg font-bold text-green-600">
+                    {model.maxPrice
+                      ? `$${model.basePrice.toLocaleString()} - $${model.maxPrice.toLocaleString()}`
+                      : `$${model.basePrice.toLocaleString()}`}
+                  </span>
                 </div>
               </div>
             </CardContent>

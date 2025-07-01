@@ -21,7 +21,7 @@ export interface ProductModel {
   name: string
   basePrice: number
   maxPrice?: number
-  productType: "tiny-homes" | "cabin-shells" | "sheds" | "animal-shelters"
+  productType: "tiny-homes" | "cabin-shells" | "animal-shelters" | "sheds"
   description: string
   baseDimensions: {
     width: number
@@ -39,6 +39,13 @@ export interface BuildingDimensions {
   width: number
   length: number
   wallHeight: number
+}
+
+export interface BuildingOption {
+  id: string
+  name: string
+  basePrice: number
+  category: string
 }
 
 export interface QuoteOption {
@@ -68,6 +75,7 @@ export interface PricingDetails {
   taxRate: number
   taxAmount: number
   total: number
+  downPayment: number
 }
 
 export interface RTODetails {
