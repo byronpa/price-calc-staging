@@ -19,7 +19,7 @@ export function CustomerInfoStep() {
     address: state.customer.address || "",
     city: state.customer.city || "",
     state: state.customer.state || "",
-    zipCode: state.customer.zipCode || "",
+    zipCode: state.customer.zip || "",
     salesRepName: state.salesRep.name || "",
     salesRepPhone: state.salesRep.phone || "",
     salesRepEmail: state.salesRep.email || "",
@@ -113,7 +113,7 @@ export function CustomerInfoStep() {
   // Validate form whenever formData changes
   useEffect(() => {
     const isValid = validateForm()
-    setIsFormValid(isValid)
+    setIsFormValid(!!isValid)
   }, [formData])
 
   const handleContinue = () => {
@@ -133,7 +133,7 @@ export function CustomerInfoStep() {
         address: formData.address,
         city: formData.city,
         state: formData.state,
-        zipCode: formData.zipCode,
+        zip: formData.zipCode,
       },
     })
 
