@@ -38,7 +38,7 @@ export function QuoteCalculator() {
         <p className="text-gray-600">Create detailed quotes for custom buildings with options and pricing</p>
       </div>
 
-      <ProgressIndicator />
+      <ProgressIndicator currentStep={state.currentStep} totalSteps={6} />
       {renderCurrentStep()}
     </div>
   )

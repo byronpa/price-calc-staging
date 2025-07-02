@@ -1,433 +1,273 @@
-export interface QuoteData {
-  customer: {
-    firstName: string
-    lastName: string
-    company?: string
-    phone: string
-    email: string
-    address: string
-    city: string
-    state: string
-    zip: string
+import jsPDF from "jspdf"
+import type { Quote } from "@/types/quote"
+
+export function generateQuotePDF(quote: Quote) {
+  const doc = new jsPDF()
+
+  // Set up colors
+  const primaryColor: [number, number, number] = [139, 69, 19] // Brown/red color for Wolf Valley
+  const secondaryColor: [number, number, number] = [70, 70, 70] // Dark gray
+  const lightGray: [number, number, number] = [240, 240, 240]
+
+  // Header
+  doc.setFillColor(...primaryColor)
+  doc.rect(0, 0, 210, 30, "F")
+
+  doc.setTextColor(255, 255, 255)
+  doc.setFontSize(24)
+  doc.setFont("helvetica", "bold")
+  doc.text("WOLF VALLEY BUILDINGS", 20, 20)
+
+  doc.setFontSize(12)
+  doc.setFont("helvetica", "normal")
+  doc.text("Custom Building Quote", 20, 26)
+
+  // Quote info
+  doc.setTextColor(...secondaryColor)
+  doc.setFontSize(10)
+  doc.text(`Quote #: ${quote.id}`, 150, 20)
+  doc.text(`Date: ${quote.createdAt.toLocaleDateString()}`, 150, 26)
+
+  let yPos = 45
+
+  // Customer Information
+  doc.setFontSize(14)
+  doc.setFont("helvetica", "bold")
+  doc.setTextColor(...primaryColor)
+  doc.text("CUSTOMER INFORMATION", 20, yPos)
+
+  yPos += 8
+  doc.setFontSize(10)
+  doc.setFont("helvetica", "normal")
+  doc.setTextColor(...secondaryColor)
+
+  doc.text(`Name: ${quote.customer.firstName} ${quote.customer.lastName}`, 20, yPos)
+  if (quote.customer.company) {
+    yPos += 5
+    doc.text(`Company: ${quote.customer.company}`, 20, yPos)
   }
-  salesRep: {
-    name: string
-    phone: string
-    email: string
-  }
-  product?: {
-    name: string
-    basePrice: number
-    bedrooms: number
-    bathrooms: number
-  }
-  selectedProductType?: string
-  dimensions?: {
-    width: number
-    length: number
-    wallHeight: number
-  }
-  options: Array<{
-    id: string
-    name: string
-    price: number
-  }>
-  delivery?: {
-    name: string
-    distance: number
-  }
-  pricing?: {
-    subtotal: number
-    deliveryPrice: number
-    taxRate: number
-    taxAmount: number
-    discount?: number
-    discountAmount?: number
-    total: number
-  }
-  rto?: {
-    enabled: boolean
-    downPayment?: number
-    monthlyPayment?: number
-    term?: number
-    interestRate?: number
-    totalOfPayments?: number
-  }
-  notes?: string
-}
+  yPos += 5
+  doc.text(`Phone: ${quote.customer.phone}`, 20, yPos)
+  yPos += 5
+  doc.text(`Email: ${quote.customer.email}`, 20, yPos)
+  yPos += 5
+  doc.text(`Address: ${quote.customer.address}`, 20, yPos)
+  yPos += 5
+  doc.text(`${quote.customer.city}, ${quote.customer.state} ${quote.customer.zip}`, 20, yPos)
 
-export async function generateQuotePDF(quoteData: QuoteData): Promise<void> {
-  try {
-    // Create PDF content as HTML string
-    const htmlContent = generatePDFHTML(quoteData)
+  // Sales Rep Information
+  yPos += 15
+  doc.setFontSize(14)
+  doc.setFont("helvetica", "bold")
+  doc.setTextColor(...primaryColor)
+  doc.text("SALES REPRESENTATIVE", 20, yPos)
 
-    // Create a new window for printing
-    const printWindow = window.open("", "_blank")
-    if (!printWindow) {
-      throw new Error("Unable to open print window. Please check popup blocker settings.")
-    }
+  yPos += 8
+  doc.setFontSize(10)
+  doc.setFont("helvetica", "normal")
+  doc.setTextColor(...secondaryColor)
 
-    // Write HTML content to the new window
-    printWindow.document.write(htmlContent)
-    printWindow.document.close()
+  doc.text(`Name: ${quote.salesRep.name}`, 20, yPos)
+  yPos += 5
+  doc.text(`Phone: ${quote.salesRep.phone}`, 20, yPos)
+  yPos += 5
+  doc.text(`Email: ${quote.salesRep.email}`, 20, yPos)
 
-    // Wait for content to load, then trigger print dialog
-    printWindow.onload = () => {
-      setTimeout(() => {
-        printWindow.print()
-        // Close the window after printing (user can cancel)
-        printWindow.onafterprint = () => printWindow.close()
-      }, 250)
-    }
-  } catch (error) {
-    console.error("Error generating PDF:", error)
-    throw error
-  }
-}
+  // Product Details
+  yPos += 15
+  doc.setFontSize(14)
+  doc.setFont("helvetica", "bold")
+  doc.setTextColor(...primaryColor)
+  doc.text("PRODUCT DETAILS", 20, yPos)
 
-function generatePDFHTML(data: QuoteData): string {
-  const currentDate = new Date().toLocaleDateString()
-  const quoteNumber = `WV-${Date.now().toString().slice(-6)}`
+  yPos += 8
+  doc.setFontSize(12)
+  doc.setFont("helvetica", "bold")
+  doc.setTextColor(...secondaryColor)
+  doc.text(quote.product.name, 20, yPos)
 
-  const getProductTypeLabel = () => {
-    switch (data.selectedProductType) {
-      case "tiny-homes":
-        return "Finished Tiny Home"
-      case "cabin-shells":
-        return "Cabin Shell"
-      case "animal-shelters":
-        return "Animal Shelter"
-      case "sheds":
-        return "Shed"
-      default:
-        return "Building"
-    }
+  yPos += 6
+  doc.setFontSize(10)
+  doc.setFont("helvetica", "normal")
+  doc.text(quote.product.description, 20, yPos)
+
+  yPos += 8
+  doc.text(
+    `Dimensions: ${quote.dimensions.width}' × ${quote.dimensions.length}' × ${quote.dimensions.wallHeight}'`,
+    20,
+    yPos,
+  )
+  yPos += 5
+  doc.text(`Square Footage: ${quote.product.squareFootage} sq ft`, 20, yPos)
+
+  if (quote.product.bedrooms > 0) {
+    yPos += 5
+    doc.text(`Bedrooms: ${quote.product.bedrooms}`, 20, yPos)
   }
 
-  return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <title>Wolf Valley Buildings - Quote #${quoteNumber}</title>
-      <style>
-        body {
-          font-family: Arial, sans-serif;
-          margin: 0;
-          padding: 20px;
-          color: #333;
-          line-height: 1.4;
-        }
-        .header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          border-bottom: 3px solid #2563eb;
-          padding-bottom: 20px;
-          margin-bottom: 30px;
-        }
-        .logo-section h1 {
-          color: #2563eb;
-          margin: 0;
-          font-size: 28px;
-        }
-        .logo-section p {
-          margin: 5px 0 0 0;
-          color: #666;
-        }
-        .quote-info {
-          text-align: right;
-        }
-        .quote-info h2 {
-          margin: 0;
-          color: #2563eb;
-          font-size: 24px;
-        }
-        .section {
-          margin-bottom: 25px;
-          page-break-inside: avoid;
-        }
-        .section h3 {
-          background: #f8fafc;
-          padding: 10px 15px;
-          margin: 0 0 15px 0;
-          border-left: 4px solid #2563eb;
-          font-size: 16px;
-        }
-        .two-column {
-          display: flex;
-          gap: 30px;
-        }
-        .column {
-          flex: 1;
-        }
-        .info-row {
-          display: flex;
-          justify-content: space-between;
-          padding: 8px 0;
-          border-bottom: 1px solid #e5e7eb;
-        }
-        .info-row:last-child {
-          border-bottom: none;
-        }
-        .label {
-          font-weight: 600;
-          color: #374151;
-        }
-        .value {
-          color: #111827;
-        }
-        .pricing-table {
-          width: 100%;
-          border-collapse: collapse;
-          margin-top: 15px;
-        }
-        .pricing-table th,
-        .pricing-table td {
-          padding: 12px;
-          text-align: left;
-          border-bottom: 1px solid #e5e7eb;
-        }
-        .pricing-table th {
-          background: #f8fafc;
-          font-weight: 600;
-        }
-        .pricing-table .price {
-          text-align: right;
-          font-weight: 600;
-        }
-        .total-row {
-          background: #f0f9ff;
-          font-weight: bold;
-          font-size: 18px;
-        }
-        .total-row td {
-          border-top: 2px solid #2563eb;
-          padding: 15px 12px;
-        }
-        .notes {
-          background: #fffbeb;
-          border: 1px solid #fbbf24;
-          border-radius: 6px;
-          padding: 15px;
-          margin-top: 20px;
-        }
-        .footer {
-          margin-top: 40px;
-          padding-top: 20px;
-          border-top: 1px solid #e5e7eb;
-          text-align: center;
-          color: #666;
-          font-size: 12px;
-        }
-        @media print {
-          body { margin: 0; }
-          .header { page-break-after: avoid; }
-          .section { page-break-inside: avoid; }
-        }
-      </style>
-    </head>
-    <body>
-      <div class="header">
-        <div class="logo-section">
-          <h1>WOLF VALLEY BUILDINGS</h1>
-          <p>Custom Tiny Homes & Cabins</p>
-          <p>📞 (682) 233-3085 | 📧 Connect@Wolfvalleybuildings.com</p>
-        </div>
-        <div class="quote-info">
-          <h2>QUOTE #${quoteNumber}</h2>
-          <p><strong>Date:</strong> ${currentDate}</p>
-          <p><strong>Valid for:</strong> 30 days</p>
-        </div>
-      </div>
+  if (quote.product.bathrooms > 0) {
+    yPos += 5
+    doc.text(`Bathrooms: ${quote.product.bathrooms}`, 20, yPos)
+  }
 
-      <div class="two-column">
-        <div class="column">
-          <div class="section">
-            <h3>Customer Information</h3>
-            <div class="info-row">
-              <span class="label">Name:</span>
-              <span class="value">${data.customer.firstName} ${data.customer.lastName}</span>
-            </div>
-            ${
-              data.customer.company
-                ? `
-            <div class="info-row">
-              <span class="label">Company:</span>
-              <span class="value">${data.customer.company}</span>
-            </div>
-            `
-                : ""
-            }
-            <div class="info-row">
-              <span class="label">Phone:</span>
-              <span class="value">${data.customer.phone}</span>
-            </div>
-            <div class="info-row">
-              <span class="label">Email:</span>
-              <span class="value">${data.customer.email}</span>
-            </div>
-            <div class="info-row">
-              <span class="label">Address:</span>
-              <span class="value">${data.customer.address}<br>${data.customer.city}, ${data.customer.state} ${data.customer.zip}</span>
-            </div>
-          </div>
-        </div>
+  // Options
+  if (quote.options && quote.options.length > 0) {
+    yPos += 15
+    doc.setFontSize(14)
+    doc.setFont("helvetica", "bold")
+    doc.setTextColor(...primaryColor)
+    doc.text("SELECTED OPTIONS", 20, yPos)
 
-        <div class="column">
-          <div class="section">
-            <h3>Sales Representative</h3>
-            <div class="info-row">
-              <span class="label">Name:</span>
-              <span class="value">${data.salesRep.name}</span>
-            </div>
-            <div class="info-row">
-              <span class="label">Phone:</span>
-              <span class="value">${data.salesRep.phone}</span>
-            </div>
-            <div class="info-row">
-              <span class="label">Email:</span>
-              <span class="value">${data.salesRep.email}</span>
-            </div>
-          </div>
-        </div>
-      </div>
+    yPos += 8
+    doc.setFontSize(10)
+    doc.setFont("helvetica", "normal")
+    doc.setTextColor(...secondaryColor)
 
-      <div class="section">
-        <h3>Building Specifications</h3>
-        <div class="info-row">
-          <span class="label">Model:</span>
-          <span class="value">${data.product?.name || "Custom Build"}</span>
-        </div>
-        <div class="info-row">
-          <span class="label">Type:</span>
-          <span class="value">${getProductTypeLabel()}</span>
-        </div>
-        <div class="info-row">
-          <span class="label">Dimensions:</span>
-          <span class="value">${data.dimensions?.width || 0}' × ${data.dimensions?.length || 0}' × ${data.dimensions?.wallHeight || 0}'</span>
-        </div>
-        <div class="info-row">
-          <span class="label">Square Footage:</span>
-          <span class="value">${data.dimensions ? (data.dimensions.width || 0) * (data.dimensions.length || 0) : 0} sq ft</span>
-        </div>
-        ${
-          data.product && data.product.bedrooms > 0
-            ? `
-        <div class="info-row">
-          <span class="label">Bed/Bath:</span>
-          <span class="value">${data.product.bedrooms} Bed / ${data.product.bathrooms} Bath</span>
-        </div>
-        `
-            : ""
-        }
-      </div>
-
-      <div class="section">
-        <h3>Pricing Details</h3>
-        <table class="pricing-table">
-          <thead>
-            <tr>
-              <th>Item</th>
-              <th>Description</th>
-              <th class="price">Price</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Base Model</td>
-              <td>${data.product?.name || "Custom Build"}</td>
-              <td class="price">$${((data.pricing?.subtotal || 0) - (data.pricing?.deliveryPrice || 0) - data.options.reduce((sum, opt) => sum + opt.price, 0)).toLocaleString()}</td>
-            </tr>
-            ${data.options
-              .map(
-                (option) => `
-            <tr>
-              <td>Option</td>
-              <td>${option.name}</td>
-              <td class="price">$${option.price.toLocaleString()}</td>
-            </tr>
-            `,
-              )
-              .join("")}
-            <tr>
-              <td>Delivery</td>
-              <td>${data.delivery?.name || "Standard Delivery"} ${data.delivery?.distance ? `(${data.delivery.distance} miles)` : ""}</td>
-              <td class="price">${(data.pricing?.deliveryPrice || 0) === 0 ? "FREE" : `$${(data.pricing?.deliveryPrice || 0).toLocaleString()}`}</td>
-            </tr>
-            <tr>
-              <td colspan="2"><strong>Subtotal</strong></td>
-              <td class="price"><strong>$${(data.pricing?.subtotal || 0).toLocaleString()}</strong></td>
-            </tr>
-            ${
-              (data.pricing?.discount || 0) > 0
-                ? `
-            <tr style="color: #dc2626;">
-              <td colspan="2">Discount (${data.pricing?.discount || 0}%)</td>
-              <td class="price">-$${(data.pricing?.discountAmount || 0).toLocaleString()}</td>
-            </tr>
-            `
-                : ""
-            }
-            <tr>
-              <td colspan="2">Tax (${data.pricing?.taxRate || 0}%)</td>
-              <td class="price">$${(data.pricing?.taxAmount || 0).toLocaleString()}</td>
-            </tr>
-            <tr class="total-row">
-              <td colspan="2">TOTAL</td>
-              <td class="price">$${(data.pricing?.total || 0).toLocaleString()}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      ${
-        data.rto?.enabled
-          ? `
-      <div class="section">
-        <h3>Rent-to-Own Details</h3>
-        <div class="info-row">
-          <span class="label">Down Payment:</span>
-          <span class="value">$${(data.rto?.downPayment || 0).toLocaleString()}</span>
-        </div>
-        <div class="info-row">
-          <span class="label">Monthly Payment:</span>
-          <span class="value">$${(data.rto?.monthlyPayment || 0).toLocaleString()}</span>
-        </div>
-        <div class="info-row">
-          <span class="label">Term:</span>
-          <span class="value">${data.rto?.term || 0} months</span>
-        </div>
-        <div class="info-row">
-          <span class="label">Interest Rate:</span>
-          <span class="value">${data.rto?.interestRate || 0}%</span>
-        </div>
-        <div class="info-row">
-          <span class="label">Total of Payments:</span>
-          <span class="value">$${(data.rto?.totalOfPayments || 0).toLocaleString()}</span>
-        </div>
-      </div>
-      `
-          : ""
+    quote.options.forEach((option) => {
+      if (yPos > 270) {
+        doc.addPage()
+        yPos = 20
       }
+      doc.text(`• ${option.name}`, 25, yPos)
+      doc.text(`$${option.price.toLocaleString()}`, 160, yPos)
+      yPos += 5
+    })
+  }
 
-      ${
-        data.notes
-          ? `
-      <div class="notes">
-        <h4 style="margin-top: 0;">Additional Notes:</h4>
-        <p style="margin-bottom: 0;">${data.notes}</p>
-      </div>
-      `
-          : ""
-      }
+  // Pricing
+  yPos += 15
+  if (yPos > 250) {
+    doc.addPage()
+    yPos = 20
+  }
 
-      <div class="footer">
-        <p><strong>Wolf Valley Buildings</strong> | 3461 FM934, Itasca, TX 76055</p>
-        <p>This quote is valid for 30 days from the date above. Prices subject to change based on material costs and availability.</p>
-        <p>Free delivery within 150 miles. Additional delivery charges apply beyond 150 miles at $20 per mile.</p>
-      </div>
-    </body>
-    </html>
-  `
+  doc.setFontSize(14)
+  doc.setFont("helvetica", "bold")
+  doc.setTextColor(...primaryColor)
+  doc.text("PRICING BREAKDOWN", 20, yPos)
+
+  yPos += 10
+  doc.setFontSize(10)
+  doc.setFont("helvetica", "normal")
+  doc.setTextColor(...secondaryColor)
+
+  // Draw pricing table
+  const tableY = yPos
+  doc.setFillColor(...lightGray)
+  doc.rect(20, tableY - 2, 170, 6, "F")
+
+  doc.text("Item", 25, tableY + 2)
+  doc.text("Amount", 160, tableY + 2)
+
+  yPos += 8
+  doc.text("Base Price:", 25, yPos)
+  doc.text(`$${quote.product.basePrice.toLocaleString()}`, 160, yPos)
+
+  if (quote.options && quote.options.length > 0) {
+    yPos += 5
+    const optionsTotal = quote.options.reduce((sum, opt) => sum + opt.price, 0)
+    doc.text("Options & Upgrades:", 25, yPos)
+    doc.text(`$${optionsTotal.toLocaleString()}`, 160, yPos)
+  }
+
+  if (quote.pricing.deliveryPrice > 0) {
+    yPos += 5
+    doc.text("Delivery:", 25, yPos)
+    doc.text(`$${quote.pricing.deliveryPrice.toLocaleString()}`, 160, yPos)
+  }
+
+  if (quote.pricing.taxAmount > 0) {
+    yPos += 5
+    doc.text(`Tax (${(quote.pricing.taxRate * 100).toFixed(1)}%):`, 25, yPos)
+    doc.text(`$${quote.pricing.taxAmount.toLocaleString()}`, 160, yPos)
+  }
+
+  // Total
+  yPos += 8
+  doc.setFillColor(...primaryColor)
+  doc.rect(20, yPos - 2, 170, 8, "F")
+
+  doc.setTextColor(255, 255, 255)
+  doc.setFont("helvetica", "bold")
+  doc.text("TOTAL:", 25, yPos + 2)
+  doc.text(`$${quote.pricing.total.toLocaleString()}`, 160, yPos + 2)
+
+  // WVB Financing
+  yPos += 20
+  if (yPos > 250) {
+    doc.addPage()
+    yPos = 20
+  }
+
+  doc.setTextColor(...primaryColor)
+  doc.setFontSize(14)
+  doc.setFont("helvetica", "bold")
+  doc.text("WOLF VALLEY BUILDINGS FINANCING", 20, yPos)
+
+  yPos += 8
+  doc.setTextColor(...secondaryColor)
+  doc.setFontSize(10)
+  doc.setFont("helvetica", "normal")
+  doc.text("20% Promotional Discount Applied!", 20, yPos)
+
+  const discountedPrice = quote.pricing.total * 0.8
+  const savings = quote.pricing.total - discountedPrice
+
+  yPos += 5
+  doc.text(`You save $${savings.toLocaleString()} with our current promotion.`, 20, yPos)
+  yPos += 5
+  doc.text(`Discounted price: $${discountedPrice.toLocaleString()}`, 20, yPos)
+
+  yPos += 10
+  doc.text("No credit check required. Flexible payment plan with 90 Days Same as Cash.", 20, yPos)
+
+  yPos += 10
+  const financing24Mo = Math.round(discountedPrice / 17)
+  const financing36Mo = Math.round(discountedPrice / 21.6)
+  const financing48Mo = Math.round(discountedPrice / 24)
+  const financing60Mo = Math.round(discountedPrice / 26.99)
+
+  doc.text(`24 Months: $${financing24Mo.toLocaleString()}/month + tax`, 20, yPos)
+  yPos += 5
+  doc.text(`36 Months: $${financing36Mo.toLocaleString()}/month + tax`, 20, yPos)
+  yPos += 5
+  doc.text(`48 Months: $${financing48Mo.toLocaleString()}/month + tax`, 20, yPos)
+  yPos += 5
+  doc.text(`60 Months: $${financing60Mo.toLocaleString()}/month + tax`, 20, yPos)
+
+  // Notes
+  if (quote.notes) {
+    yPos += 15
+    if (yPos > 250) {
+      doc.addPage()
+      yPos = 20
+    }
+
+    doc.setTextColor(...primaryColor)
+    doc.setFontSize(14)
+    doc.setFont("helvetica", "bold")
+    doc.text("ADDITIONAL NOTES", 20, yPos)
+
+    yPos += 8
+    doc.setTextColor(...secondaryColor)
+    doc.setFontSize(10)
+    doc.setFont("helvetica", "normal")
+
+    const splitNotes = doc.splitTextToSize(quote.notes, 170)
+    doc.text(splitNotes, 20, yPos)
+  }
+
+  // Footer
+  const pageCount = doc.getNumberOfPages()
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i)
+    doc.setTextColor(...secondaryColor)
+    doc.setFontSize(8)
+    doc.text("Wolf Valley Buildings - Custom Building Solutions", 20, 285)
+    doc.text(`Page ${i} of ${pageCount}`, 180, 285)
+    doc.text(`Quote valid for 30 days from ${quote.createdAt.toLocaleDateString()}`, 20, 290)
+  }
+
+  // Save the PDF
+  doc.save(`Wolf-Valley-Quote-${quote.id}.pdf`)
 }
