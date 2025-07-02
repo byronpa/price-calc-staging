@@ -192,9 +192,10 @@ export function generateQuotePDF(quote: Quote) {
   doc.text("TOTAL:", 25, yPos + 2)
   doc.text(`$${quote.pricing.total.toLocaleString()}`, 160, yPos + 2)
 
-  // WVB Financing
+  // WVB Financing - Fixed spacing and layout
   yPos += 20
-  if (yPos > 250) {
+  if (yPos > 220) {
+    // Check for page break earlier to ensure financing section fits
     doc.addPage()
     yPos = 20
   }
@@ -204,7 +205,7 @@ export function generateQuotePDF(quote: Quote) {
   doc.setFont("helvetica", "bold")
   doc.text("WOLF VALLEY BUILDINGS FINANCING", 20, yPos)
 
-  yPos += 8
+  yPos += 10
   doc.setTextColor(...secondaryColor)
   doc.setFontSize(10)
   doc.setFont("helvetica", "normal")
@@ -213,9 +214,9 @@ export function generateQuotePDF(quote: Quote) {
   const discountedPrice = quote.pricing.total * 0.8
   const savings = quote.pricing.total - discountedPrice
 
-  yPos += 5
+  yPos += 6
   doc.text(`You save $${savings.toLocaleString()} with our current promotion.`, 20, yPos)
-  yPos += 5
+  yPos += 6
   doc.text(`Discounted price: $${discountedPrice.toLocaleString()}`, 20, yPos)
 
   yPos += 10
@@ -227,18 +228,20 @@ export function generateQuotePDF(quote: Quote) {
   const financing48Mo = Math.round(discountedPrice / 24)
   const financing60Mo = Math.round(discountedPrice / 26.99)
 
+  // Ensure proper spacing for financing options
   doc.text(`24 Months: $${financing24Mo.toLocaleString()}/month + tax`, 20, yPos)
-  yPos += 5
+  yPos += 6
   doc.text(`36 Months: $${financing36Mo.toLocaleString()}/month + tax`, 20, yPos)
-  yPos += 5
+  yPos += 6
   doc.text(`48 Months: $${financing48Mo.toLocaleString()}/month + tax`, 20, yPos)
-  yPos += 5
+  yPos += 6
   doc.text(`60 Months: $${financing60Mo.toLocaleString()}/month + tax`, 20, yPos)
 
   // Notes
   if (quote.notes) {
-    yPos += 15
-    if (yPos > 250) {
+    yPos += 20
+    if (yPos > 240) {
+      // Check for page break with more margin
       doc.addPage()
       yPos = 20
     }
@@ -248,7 +251,7 @@ export function generateQuotePDF(quote: Quote) {
     doc.setFont("helvetica", "bold")
     doc.text("ADDITIONAL NOTES", 20, yPos)
 
-    yPos += 8
+    yPos += 10
     doc.setTextColor(...secondaryColor)
     doc.setFontSize(10)
     doc.setFont("helvetica", "normal")
