@@ -63,11 +63,13 @@ const US_STATES = [
 ]
 
 const SALES_REPS = [
-  { name: "Kenny Freisen", phone: "682-325-3384", email: "kenny@wolfvalleybuildings.com" },
-  { name: "Russell Penson", phone: "682-214-4906", email: "russell@wolfvalleybuildings.com" },
-  { name: "TJ Harris", phone: "940-320-9525", email: "tj@wolfvalleybuildings.com" },
-  { name: "Steve Miller", phone: "682-325-3843", email: "steve@wolfvalleybuildings.com" },
-  { name: "Steven Lockwood", phone: "682-200-6461", email: "steven@wolfvalleybuildings.com" },
+  { name: "Kendall Hostetler", phone: "682-257-1762", email: "kendall@wolfvalleybuildings.com" },
+  { name: "Walden Fenster", phone: "307-624-0015", email: "walden@wolfvalleybuildings.com" },
+  { name: "Steven Lockwood", phone: "682-877-8066", email: "steven@wolfvalleybuildings.com" },
+  { name: "Luis Enriquez", phone: "682-382-3922", email: "luis@wolfvalleybuildings.com" },
+  { name: "Jonathan Barnes", phone: "682—356-6711", email: "jonathan@wolfvalleybuildings.com" },
+  { name: "Jacob Peters", phone: "682-647-6335", email: "jacob@wolfvalleybuildings.com" },
+  { name: "Carson Hostetler", phone: "682-499-2795", email: "carson@wolfvalleybuildings.com" },
 ]
 
 export function CustomerInfoStep() {
