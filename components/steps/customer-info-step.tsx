@@ -59,7 +59,7 @@ const US_STATES = [
   "WA",
   "WV",
   "WI",
-  "WY",
+  "WY", 
 ]
 
 const SALES_REPS = [
