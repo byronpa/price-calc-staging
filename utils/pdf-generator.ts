@@ -89,9 +89,17 @@ export function generateQuotePDF(quote: Quote) {
   yPos += 6
   doc.setFontSize(10)
   doc.setFont("helvetica", "normal")
-  doc.text(quote.product.description, 20, yPos)
 
-  yPos += 8
+  // Fix text wrapping for product description
+  const maxWidth = 170 // Maximum width for text (page width - margins)
+  const splitDescription = doc.splitTextToSize(quote.product.description, maxWidth)
+  doc.text(splitDescription, 20, yPos)
+
+  // Calculate how many lines the description takes and adjust yPos accordingly
+  const descriptionLines = Array.isArray(splitDescription) ? splitDescription.length : 1
+  yPos += descriptionLines * 5 // 5 points per line
+
+  yPos += 3 // Add some extra spacing after description
   doc.text(
     `Dimensions: ${quote.dimensions.width}' × ${quote.dimensions.length}' × ${quote.dimensions.wallHeight}'`,
     20,
@@ -112,7 +120,8 @@ export function generateQuotePDF(quote: Quote) {
 
   // Options
   if (quote.options && quote.options.length > 0) {
-    yPos += 15
+    yPos += 12
+
     doc.setFontSize(14)
     doc.setFont("helvetica", "bold")
     doc.setTextColor(...primaryColor)
@@ -124,23 +133,39 @@ export function generateQuotePDF(quote: Quote) {
     doc.setTextColor(...secondaryColor)
 
     quote.options.forEach((option) => {
-      if (yPos > 270) {
+      // Check if we need a new page - be more conservative with space
+      if (yPos > 275) {
         doc.addPage()
         yPos = 20
       }
-      doc.text(`• ${option.name}`, 25, yPos)
+
+      // Handle long option names with text wrapping
+      const splitOptionName = doc.splitTextToSize(`• ${option.name}`, 130)
+      doc.text(splitOptionName, 25, yPos)
       doc.text(`$${option.price.toLocaleString()}`, 160, yPos)
-      yPos += 5
+
+      // Adjust yPos based on how many lines the option name takes
+      const optionLines = Array.isArray(splitOptionName) ? splitOptionName.length : 1
+      yPos += optionLines * 5
     })
   }
 
-  // Pricing
-  yPos += 15
-  if (yPos > 250) {
+  // Calculate space needed for pricing section
+  const pricingSectionHeight =
+    60 +
+    (quote.options?.length ? 5 : 0) +
+    (quote.pricing.deliveryPrice > 0 ? 5 : 0) +
+    (quote.pricing.taxAmount > 0 ? 5 : 0)
+
+  // Only add new page if pricing section won't fit
+  if (yPos + pricingSectionHeight > 280) {
     doc.addPage()
     yPos = 20
+  } else {
+    yPos += 12 // Just add normal spacing
   }
 
+  // Pricing
   doc.setFontSize(14)
   doc.setFont("helvetica", "bold")
   doc.setTextColor(...primaryColor)
@@ -192,12 +217,15 @@ export function generateQuotePDF(quote: Quote) {
   doc.text("TOTAL:", 25, yPos + 2)
   doc.text(`$${quote.pricing.total.toLocaleString()}`, 160, yPos + 2)
 
-  // WVB Financing - Fixed spacing and layout
-  yPos += 20
-  if (yPos > 220) {
-    // Check for page break earlier to ensure financing section fits
+  // Calculate space needed for financing section
+  const financingSectionHeight = 80
+
+  // WVB Financing - Better space management
+  if (yPos + financingSectionHeight > 280) {
     doc.addPage()
     yPos = 20
+  } else {
+    yPos += 15
   }
 
   doc.setTextColor(...primaryColor)
@@ -219,10 +247,16 @@ export function generateQuotePDF(quote: Quote) {
   yPos += 6
   doc.text(`Discounted price: $${discountedPrice.toLocaleString()}`, 20, yPos)
 
-  yPos += 10
-  doc.text("No credit check required. Flexible payment plan with 90 Days Same as Cash.", 20, yPos)
+  yPos += 8
+  // Wrap long financing text
+  const financingText = "No credit check required. Flexible payment plan with 90 Days Same as Cash."
+  const splitFinancingText = doc.splitTextToSize(financingText, maxWidth)
+  doc.text(splitFinancingText, 20, yPos)
 
-  yPos += 10
+  // Adjust yPos based on wrapped text
+  const financingTextLines = Array.isArray(splitFinancingText) ? splitFinancingText.length : 1
+  yPos += financingTextLines * 5 + 3
+
   const financing24Mo = Math.round(discountedPrice / 17)
   const financing36Mo = Math.round(discountedPrice / 21.6)
   const financing48Mo = Math.round(discountedPrice / 24)
@@ -230,20 +264,25 @@ export function generateQuotePDF(quote: Quote) {
 
   // Ensure proper spacing for financing options
   doc.text(`24 Months: $${financing24Mo.toLocaleString()}/month + tax`, 20, yPos)
-  yPos += 6
+  yPos += 5
   doc.text(`36 Months: $${financing36Mo.toLocaleString()}/month + tax`, 20, yPos)
-  yPos += 6
+  yPos += 5
   doc.text(`48 Months: $${financing48Mo.toLocaleString()}/month + tax`, 20, yPos)
-  yPos += 6
+  yPos += 5
   doc.text(`60 Months: $${financing60Mo.toLocaleString()}/month + tax`, 20, yPos)
 
   // Notes
   if (quote.notes) {
-    yPos += 20
-    if (yPos > 240) {
-      // Check for page break with more margin
+    // Calculate space needed for notes
+    const splitNotes = doc.splitTextToSize(quote.notes, maxWidth)
+    const notesLines = Array.isArray(splitNotes) ? splitNotes.length : 1
+    const notesHeight = 20 + notesLines * 5
+
+    if (yPos + notesHeight > 270) {
       doc.addPage()
       yPos = 20
+    } else {
+      yPos += 15
     }
 
     doc.setTextColor(...primaryColor)
@@ -256,7 +295,6 @@ export function generateQuotePDF(quote: Quote) {
     doc.setFontSize(10)
     doc.setFont("helvetica", "normal")
 
-    const splitNotes = doc.splitTextToSize(quote.notes, 170)
     doc.text(splitNotes, 20, yPos)
   }
 
