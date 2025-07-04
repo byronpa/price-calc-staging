@@ -1278,11 +1278,20 @@ export const cabinShellOptions: CabinShellOption[] = [
     calculatedBy: "sqft",
   },
   {
+    id: "interior-exterior-porch-floor-paint",
+    name: "Interior/Exterior Porch and Shed Floor Paint",
+    unitPrice: 1.0,
+    unit: "sq ft",
+    category: "flooring",
+    description: "Paint finish for porch and shed floors",
+    calculatedBy: "sqft",
+  },
+  {
     id: "main-floor-vinyl-plank",
     name: "Main Floor Finish Vinyl Plank",
     unitPrice: 7.0,
     unit: "sq ft",
-    category: "flooring",
+    category: "flooring-packages",
     description: "Vinyl plank flooring for main floor",
     calculatedBy: "sqft",
   },
@@ -1291,7 +1300,7 @@ export const cabinShellOptions: CabinShellOption[] = [
     name: "Main Floor Finish Rolled Vinyl",
     unitPrice: 7.0,
     unit: "sq ft",
-    category: "flooring",
+    category: "flooring-packages",
     description: "Rolled vinyl flooring for main floor",
     calculatedBy: "sqft",
   },
@@ -1300,7 +1309,7 @@ export const cabinShellOptions: CabinShellOption[] = [
     name: "Main Floor Finish Pergo Timber Craft Plank",
     unitPrice: 7.0,
     unit: "sq ft",
-    category: "flooring",
+    category: "flooring-packages",
     description: "Pergo Timber Craft plank flooring for main floor",
     calculatedBy: "sqft",
   },
@@ -1309,7 +1318,7 @@ export const cabinShellOptions: CabinShellOption[] = [
     name: "Loft Finish Vinyl Plank",
     unitPrice: 7.0,
     unit: "sq ft",
-    category: "flooring",
+    category: "flooring-packages",
     description: "Vinyl plank flooring for loft area",
     calculatedBy: "sqft",
   },
@@ -1318,7 +1327,7 @@ export const cabinShellOptions: CabinShellOption[] = [
     name: "Loft Finish Rolled Vinyl",
     unitPrice: 7.0,
     unit: "sq ft",
-    category: "flooring",
+    category: "flooring-packages",
     description: "Rolled vinyl flooring for loft area",
     calculatedBy: "sqft",
   },
@@ -1327,17 +1336,8 @@ export const cabinShellOptions: CabinShellOption[] = [
     name: "Loft Finish Pergo Timber Craft Plank",
     unitPrice: 7.0,
     unit: "sq ft",
-    category: "flooring",
+    category: "flooring-packages",
     description: "Pergo Timber Craft plank flooring for loft area",
-    calculatedBy: "sqft",
-  },
-  {
-    id: "interior-exterior-porch-floor-paint",
-    name: "Interior/Exterior Porch and Shed Floor Paint",
-    unitPrice: 1.0,
-    unit: "sq ft",
-    category: "flooring",
-    description: "Paint finish for porch and shed floors",
     calculatedBy: "sqft",
   },
 
@@ -1396,6 +1396,22 @@ export function calculateCabinShellOptionPrice(
 
     case "custom":
       // Handle custom calculations here if needed
+      if (option.id === "raise-walls-additional-foot" && dimensions) {
+        const wallSqft = 2 * (dimensions.width + dimensions.length) * dimensions.wallHeight
+        return option.unitPrice * wallSqft * quantity
+      }
+      if (option.id === "custom-exterior-paint-color" && dimensions) {
+        const wallSqft = 2 * (dimensions.width + dimensions.length) * dimensions.wallHeight
+        return option.unitPrice * wallSqft
+      }
+      if (option.id === "screened-porch" && dimensions) {
+        const wallSqft = 2 * (dimensions.width + dimensions.length) * dimensions.wallHeight
+        return option.unitPrice * wallSqft * quantity
+      }
+      if (option.id.includes("siding") && dimensions) {
+        const wallSqft = 2 * (dimensions.width + dimensions.length) * dimensions.wallHeight
+        return option.unitPrice * wallSqft
+      }
       return option.unitPrice * quantity
 
     default:

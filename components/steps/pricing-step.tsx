@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useQuote } from "@/context/quote-context"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -11,12 +11,33 @@ import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Calculator, Truck, Home, CreditCard, AlertCircle } from "lucide-react"
 
+// Tax rates by state
+const TAX_RATES: Record<string, number> = {
+  TX: 8.25,
+  CA: 7.25,
+  NY: 8.0,
+  FL: 6.0,
+  WA: 6.5,
+  OR: 0.0,
+  MT: 0.0,
+  NH: 0.0,
+  DE: 0.0,
+  // Add more states as needed, default to 6.5%
+}
+
 export function PricingStep() {
   const { state, dispatch } = useQuote()
   const [paymentType, setPaymentType] = useState<"cash" | "financing" | "rto">("cash")
   const [discountPercent, setDiscountPercent] = useState(0)
   const [downPayment, setDownPayment] = useState(0)
   const [deliveryDistance, setDeliveryDistance] = useState(0)
+  const [taxRate, setTaxRate] = useState(0)
+
+  // Get tax rate for customer's state
+  const getTaxRate = () => {
+    const customerState = state.customer.state || "TX"
+    return TAX_RATES[customerState] || 6.5 // Default to 6.5% if state not found
+  }
 
   // Check if financing is available for this product type
   const isFinancingAvailable = () => {
@@ -64,7 +85,18 @@ export function PricingStep() {
   const calculateBasePrice = () => {
     if (!state.product) return 0
 
-    const basePrice = state.product.basePrice || 0
+    let basePrice = state.product.basePrice || 0
+
+    // Apply dimension multiplier if dimensions are customized
+    if (state.dimensions && state.product.baseDimensions) {
+      const baseSqFt = state.product.baseDimensions.width * state.product.baseDimensions.length
+      const currentSqFt =
+        (state.dimensions.width || state.product.baseDimensions.width) *
+        (state.dimensions.length || state.product.baseDimensions.length)
+      const sizeMultiplier = baseSqFt > 0 ? currentSqFt / baseSqFt : 1
+      basePrice = Math.round(basePrice * sizeMultiplier)
+    }
+
     const optionsTotal = state.options?.reduce((sum, option) => sum + (option.price || 0), 0) || 0
 
     return basePrice + optionsTotal
@@ -82,16 +114,25 @@ export function PricingStep() {
     return Math.round(subtotal * (discountPercent / 100))
   }
 
-  // Calculate subtotal (after discount, before delivery)
+  // Calculate subtotal (after discount, before delivery and tax)
   const calculateSubtotal = () => {
     return calculateBasePrice() - calculateDiscountAmount()
+  }
+
+  // Calculate tax amount
+  const calculateTaxAmount = () => {
+    const subtotal = calculateSubtotal()
+    const delivery = calculateDeliveryPrice()
+    const taxableAmount = subtotal + delivery
+    return Math.round(taxableAmount * (taxRate / 100))
   }
 
   // Calculate total
   const calculateTotal = () => {
     const subtotal = calculateSubtotal()
     const delivery = calculateDeliveryPrice()
-    return subtotal + delivery - downPayment
+    const tax = calculateTaxAmount()
+    return subtotal + delivery + tax - downPayment
   }
 
   // Calculate monthly payment for rent-to-own
@@ -136,10 +177,10 @@ export function PricingStep() {
         discount: discountPercent,
         discountAmount: calculateDiscountAmount(),
         deliveryPrice: calculateDeliveryPrice(),
+        taxRate: taxRate,
+        taxAmount: calculateTaxAmount(),
         total: calculateTotal(),
         downPayment,
-        taxRate: 0,
-        taxAmount: 0,
       },
     })
 
@@ -169,6 +210,11 @@ export function PricingStep() {
   }
 
   const canProceed = state.product && state.dimensions
+
+  // Set initial tax rate after component mounts
+  useEffect(() => {
+    setTaxRate(getTaxRate())
+  }, [])
 
   return (
     <div className="space-y-6">
@@ -209,8 +255,8 @@ export function PricingStep() {
           {state.options && state.options.length > 0 && (
             <div className="space-y-2">
               <div className="stellar-subheading text-wv-navy">Options & Upgrades:</div>
-              {state.options.map((option) => (
-                <div key={option.id} className="flex justify-between items-center pl-4">
+              {state.options.map((option, index) => (
+                <div key={`option-${option.id}-${index}`} className="flex justify-between items-center pl-4">
                   <span className="stellar-body text-sm">{option.name}</span>
                   <span className="stellar-body text-sm">${(option.price || 0).toLocaleString()}</span>
                 </div>
@@ -248,6 +294,28 @@ export function PricingStep() {
                 ${((deliveryDistance - 150) * 20).toLocaleString()} for {deliveryDistance - 150} miles over 150
               </Badge>
             )}
+          </div>
+
+          <Separator />
+
+          {/* Tax Rate */}
+          <div className="space-y-3">
+            <div className="flex items-center space-x-2">
+              <Label htmlFor="tax-rate">Tax Rate (%) - {state.customer.state || "TX"}</Label>
+            </div>
+            <Input
+              id="tax-rate"
+              type="number"
+              value={taxRate}
+              onChange={(e) => setTaxRate(Number(e.target.value))}
+              placeholder="Enter tax rate"
+              min="0"
+              max="15"
+              step="0.1"
+            />
+            <Badge variant="secondary" className="text-blue-600">
+              Default rate for {state.customer.state || "TX"}: {getTaxRate()}%
+            </Badge>
           </div>
 
           <Separator />
@@ -296,6 +364,12 @@ export function PricingStep() {
             <div className="flex justify-between">
               <span className="stellar-body">Delivery:</span>
               <span className="stellar-subheading">${calculateDeliveryPrice().toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="stellar-body">
+                Tax ({taxRate}% - {state.customer.state || "TX"}):
+              </span>
+              <span className="stellar-subheading">${calculateTaxAmount().toLocaleString()}</span>
             </div>
             {downPayment > 0 && (
               <div className="flex justify-between text-green-600">
@@ -369,7 +443,7 @@ export function PricingStep() {
               onChange={(e) => setDownPayment(Number(e.target.value))}
               placeholder="Enter down payment amount"
               min="0"
-              max={calculateSubtotal() + calculateDeliveryPrice()}
+              max={calculateSubtotal() + calculateDeliveryPrice() + calculateTaxAmount()}
             />
           </div>
 
@@ -429,9 +503,11 @@ export function PricingStep() {
           Back
         </Button>
         <Button onClick={handleNext} disabled={!canProceed} className="stellar-button-primary">
-          Continue to Final Quote
+          Next
         </Button>
       </div>
     </div>
   )
 }
+
+export default PricingStep

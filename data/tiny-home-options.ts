@@ -9,6 +9,7 @@ export interface TinyHomeOption {
   defaultQuantity?: number
   packages?: string[]
   multiplier?: number
+  basePrice?: number
 }
 
 export const tinyHomeOptions: TinyHomeOption[] = [
@@ -168,6 +169,24 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     unit: "each",
     category: "hvac",
     description: "Complete fireplace installation package",
+  },
+  {
+    id: "mini-split-hvac",
+    name: "Mini-Split HVAC System",
+    category: "hvac",
+    basePrice: 3200,
+    unitPrice: 3200,
+    unit: "each",
+    description: "Energy-efficient mini-split heating and cooling system",
+  },
+  {
+    id: "radiant-floor-heating",
+    name: "Radiant Floor Heating",
+    category: "hvac",
+    basePrice: 2800,
+    unitPrice: 2800,
+    unit: "each",
+    description: "In-floor radiant heating system",
   },
 
   // Wall Finishes
@@ -466,7 +485,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     description: "Farmhouse style kitchen sink",
   },
 
-  // Flooring
+  // Flooring - Square Footage Based
   {
     id: "main-floor-vinyl-plank",
     name: "Main Floor Vinyl Plank",
@@ -512,6 +531,35 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "flooring",
     description: "Pergo timber craft plank for loft",
     calculatedBy: "sqft",
+  },
+
+  // Flooring - Package Based (Fixed Price)
+  {
+    id: "luxury-vinyl-plank",
+    name: "Luxury Vinyl Plank Flooring Package",
+    category: "flooring-packages",
+    basePrice: 2500,
+    unitPrice: 2500,
+    unit: "package",
+    description: "Premium waterproof luxury vinyl plank flooring throughout",
+  },
+  {
+    id: "hardwood-flooring",
+    name: "Hardwood Flooring Package",
+    category: "flooring-packages",
+    basePrice: 4500,
+    unitPrice: 4500,
+    unit: "package",
+    description: "Real hardwood flooring installation",
+  },
+  {
+    id: "tile-flooring",
+    name: "Ceramic Tile Flooring Package",
+    category: "flooring-packages",
+    basePrice: 3200,
+    unitPrice: 3200,
+    unit: "package",
+    description: "Ceramic tile flooring in kitchen and bathroom areas",
   },
 
   // Ceiling
@@ -571,13 +619,13 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     calculatedBy: "sqft",
   },
 
-  // Kitchen Cabinets & Countertops
+  // Kitchen Cabinets & Countertops - Linear Foot Based
   {
     id: "kitchen-hickory-base-economy",
     name: "Economy Hickory Base Kitchen Cabinets",
     unitPrice: 200,
     unit: "lin ft",
-    category: "kitchen",
+    category: "kitchen-cabinets",
     description: "Economy hickory base kitchen cabinets",
     calculatedBy: "linft",
   },
@@ -586,7 +634,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     name: "Economy Hickory Wall Kitchen Cabinets",
     unitPrice: 120,
     unit: "lin ft",
-    category: "kitchen",
+    category: "kitchen-cabinets",
     description: "Economy hickory wall kitchen cabinets",
     calculatedBy: "linft",
   },
@@ -595,7 +643,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     name: "Economy Oak Base Kitchen Cabinets",
     unitPrice: 100,
     unit: "lin ft",
-    category: "kitchen",
+    category: "kitchen-cabinets",
     description: "Economy oak base kitchen cabinets",
     calculatedBy: "linft",
   },
@@ -604,7 +652,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     name: "Economy Oak Wall Kitchen Cabinets",
     unitPrice: 90,
     unit: "lin ft",
-    category: "kitchen",
+    category: "kitchen-cabinets",
     description: "Economy oak wall kitchen cabinets",
     calculatedBy: "linft",
   },
@@ -613,7 +661,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     name: "White Oak Raised Panel, Clear Coated, Base Kitchen Cabinets",
     unitPrice: 220,
     unit: "lin ft",
-    category: "kitchen",
+    category: "kitchen-cabinets",
     description: "White oak raised panel base cabinets with clear coat",
     calculatedBy: "linft",
     defaultQuantity: 11.4,
@@ -623,7 +671,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     name: "White Oak Raised Panel, Clear Coated, Upper Kitchen Cabinets",
     unitPrice: 180,
     unit: "lin ft",
-    category: "kitchen",
+    category: "kitchen-cabinets",
     description: "White oak raised panel upper cabinets with clear coat",
     calculatedBy: "linft",
     defaultQuantity: 13.9,
@@ -633,7 +681,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     name: "White Oak Shaker, Clear Coated, Base Kitchen Cabinets",
     unitPrice: 220,
     unit: "lin ft",
-    category: "kitchen",
+    category: "kitchen-cabinets",
     description: "White oak shaker base cabinets with clear coat",
     calculatedBy: "linft",
   },
@@ -642,7 +690,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     name: "White Oak Shaker, Clear Coated, Upper Kitchen Cabinets",
     unitPrice: 180,
     unit: "lin ft",
-    category: "kitchen",
+    category: "kitchen-cabinets",
     description: "White oak shaker upper cabinets with clear coat",
     calculatedBy: "linft",
   },
@@ -651,7 +699,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     name: "White Oak Raised Panel, Stained, Base Kitchen Cabinets",
     unitPrice: 225,
     unit: "lin ft",
-    category: "kitchen",
+    category: "kitchen-cabinets",
     description: "White oak raised panel base cabinets stained",
     calculatedBy: "linft",
   },
@@ -660,7 +708,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     name: "White Oak Raised Panel, Stained, Upper Kitchen Cabinets",
     unitPrice: 195,
     unit: "lin ft",
-    category: "kitchen",
+    category: "kitchen-cabinets",
     description: "White oak raised panel upper cabinets stained",
     calculatedBy: "linft",
   },
@@ -669,7 +717,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     name: "White Oak Shaker, Stained, Base Kitchen Cabinets",
     unitPrice: 225,
     unit: "lin ft",
-    category: "kitchen",
+    category: "kitchen-cabinets",
     description: "White oak shaker base cabinets stained",
     calculatedBy: "linft",
   },
@@ -678,7 +726,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     name: "White Oak Shaker, Stained, Upper Kitchen Cabinets",
     unitPrice: 195,
     unit: "lin ft",
-    category: "kitchen",
+    category: "kitchen-cabinets",
     description: "White oak shaker upper cabinets stained",
     calculatedBy: "linft",
   },
@@ -687,7 +735,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     name: "Paint Grade Raised Panel, Painted, Base Kitchen Cabinets",
     unitPrice: 225,
     unit: "lin ft",
-    category: "kitchen",
+    category: "kitchen-cabinets",
     description: "Paint grade raised panel base cabinets painted",
     calculatedBy: "linft",
   },
@@ -696,7 +744,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     name: "Paint Grade Raised Panel, Painted, Upper Kitchen Cabinets",
     unitPrice: 195,
     unit: "lin ft",
-    category: "kitchen",
+    category: "kitchen-cabinets",
     description: "Paint grade raised panel upper cabinets painted",
     calculatedBy: "linft",
   },
@@ -705,7 +753,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     name: "Paint Grade Shaker, Painted, Base Kitchen Cabinets",
     unitPrice: 225,
     unit: "lin ft",
-    category: "kitchen",
+    category: "kitchen-cabinets",
     description: "Paint grade shaker base cabinets painted",
     calculatedBy: "linft",
   },
@@ -714,7 +762,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     name: "Paint Grade Shaker, Painted, Upper Kitchen Cabinets",
     unitPrice: 195,
     unit: "lin ft",
-    category: "kitchen",
+    category: "kitchen-cabinets",
     description: "Paint grade shaker upper cabinets painted",
     calculatedBy: "linft",
   },
@@ -723,7 +771,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     name: "Formica Countertop",
     unitPrice: 30,
     unit: "sq ft",
-    category: "kitchen",
+    category: "kitchen-countertops",
     description: "Formica laminate countertop",
     calculatedBy: "sqft",
     defaultQuantity: 22.8,
@@ -733,7 +781,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     name: "Granite Level One 3cm Countertop",
     unitPrice: 85,
     unit: "sq ft",
-    category: "kitchen",
+    category: "kitchen-countertops",
     description: "Granite countertop with on-site installation",
     calculatedBy: "sqft",
   },
@@ -742,44 +790,169 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     name: "Butcher Block Countertop",
     unitPrice: 50,
     unit: "sq ft",
-    category: "kitchen",
+    category: "kitchen-countertops",
     description: "Butcher block wood countertop",
     calculatedBy: "sqft",
   },
 
-  // Engineering Plans
+  // Kitchen Packages - Fixed Price
   {
-    id: "engineering-new-plan",
-    name: "Engineered Plans, New Plan Set Stamp",
-    unitPrice: 4000,
-    unit: "each",
-    category: "engineering",
-    description: "New engineered plan set with stamp",
+    id: "granite-countertops",
+    name: "Granite Countertops Package",
+    category: "kitchen-packages",
+    basePrice: 1800,
+    unitPrice: 1800,
+    unit: "package",
+    description: "Premium granite countertops in kitchen",
   },
   {
-    id: "engineering-repeat-plan",
-    name: "Engineered Repeat Same Plan Stamp",
-    unitPrice: 500,
-    unit: "each",
-    category: "engineering",
-    description: "Repeat of existing engineered plan with stamp",
+    id: "stainless-appliances",
+    name: "Stainless Steel Appliance Package",
+    category: "kitchen-packages",
+    basePrice: 3500,
+    unitPrice: 3500,
+    unit: "package",
+    description: "Full stainless steel appliance package including refrigerator, range, and dishwasher",
   },
   {
-    id: "engineering-reverse-plan",
-    name: "Engineered Reverse or Minor Changes on Plan",
-    unitPrice: 950,
-    unit: "each",
-    category: "engineering",
-    description: "Reverse or minor modifications to existing plan",
+    id: "custom-cabinets",
+    name: "Custom Kitchen Cabinets Package",
+    category: "kitchen-packages",
+    basePrice: 2800,
+    unitPrice: 2800,
+    unit: "package",
+    description: "Custom-built kitchen cabinets with soft-close doors and drawers",
+  },
+
+  // Bathroom Upgrades
+  {
+    id: "luxury-bathroom",
+    name: "Luxury Bathroom Package",
+    category: "bathroom",
+    basePrice: 2200,
+    unitPrice: 2200,
+    unit: "package",
+    description: "Upgraded fixtures, vanity, and tile work",
   },
   {
-    id: "price-increase-2022",
-    name: "15% Price Increase 4/12/22",
-    unitPrice: 12318.16,
+    id: "walk-in-shower",
+    name: "Walk-in Shower Upgrade",
+    category: "bathroom",
+    basePrice: 1500,
+    unitPrice: 1500,
+    unit: "package",
+    description: "Custom walk-in shower with glass doors",
+  },
+
+  // Utilities
+  {
+    id: "tankless-water-heater",
+    name: "Tankless Water Heater",
+    category: "utilities",
+    basePrice: 1200,
+    unitPrice: 1200,
     unit: "each",
-    category: "engineering",
-    description: "15% price increase effective 4/12/22",
-    defaultQuantity: 1,
+    description: "On-demand tankless water heater",
+  },
+  {
+    id: "solar-package",
+    name: "Solar Power Package",
+    category: "utilities",
+    basePrice: 8500,
+    unitPrice: 8500,
+    unit: "package",
+    description: "Complete solar panel system with battery backup",
+  },
+
+  // Windows & Doors
+  {
+    id: "upgraded-windows",
+    name: "Energy-Efficient Windows",
+    category: "windows-doors",
+    basePrice: 2400,
+    unitPrice: 2400,
+    unit: "package",
+    description: "Double-pane energy-efficient windows throughout",
+  },
+  {
+    id: "french-doors",
+    name: "French Door Entry",
+    category: "windows-doors",
+    basePrice: 800,
+    unitPrice: 800,
+    unit: "each",
+    description: "Elegant French door entry system",
+  },
+
+  // Exterior Features
+  {
+    id: "covered-porch",
+    name: "Covered Front Porch",
+    category: "exterior",
+    basePrice: 1800,
+    unitPrice: 1800,
+    unit: "package",
+    description: "8' x 12' covered front porch addition",
+  },
+  {
+    id: "deck-addition",
+    name: "Rear Deck Addition",
+    category: "exterior",
+    basePrice: 2200,
+    unitPrice: 2200,
+    unit: "package",
+    description: "12' x 16' rear deck with railing",
+  },
+
+  // Smart Home Features
+  {
+    id: "smart-home-package",
+    name: "Smart Home Automation",
+    category: "technology",
+    basePrice: 1500,
+    unitPrice: 1500,
+    unit: "package",
+    description: "Smart thermostat, lighting, and security system",
+  },
+  {
+    id: "security-system",
+    name: "Security System",
+    category: "technology",
+    basePrice: 800,
+    unitPrice: 800,
+    unit: "package",
+    description: "Complete home security system with monitoring",
+  },
+
+  // Storage Solutions
+  {
+    id: "loft-storage",
+    name: "Loft Storage Area",
+    category: "storage",
+    basePrice: 1200,
+    unitPrice: 1200,
+    unit: "package",
+    description: "Additional loft storage space with ladder access",
+  },
+  {
+    id: "built-in-storage",
+    name: "Built-in Storage Solutions",
+    category: "storage",
+    basePrice: 1600,
+    unitPrice: 1600,
+    unit: "package",
+    description: "Custom built-in storage throughout the home",
+  },
+
+  // Insulation & Efficiency
+  {
+    id: "spray-foam-insulation",
+    name: "Spray Foam Insulation Upgrade",
+    category: "insulation",
+    basePrice: 1800,
+    unitPrice: 1800,
+    unit: "package",
+    description: "Premium spray foam insulation for maximum efficiency",
   },
 ]
 
@@ -788,14 +961,22 @@ export function calculateTinyHomeOptionPrice(
   quantity: number,
   dimensions?: { width: number; length: number; wallHeight: number },
 ): number {
+  // Handle square footage calculations
   if (option.calculatedBy === "sqft" && dimensions) {
     const sqft = dimensions.width * dimensions.length
     return option.unitPrice * sqft
   }
 
+  // Handle linear foot calculations
   if (option.calculatedBy === "linft") {
     return option.unitPrice * quantity
   }
 
+  // Handle unit-based calculations (each, package, etc.)
+  if (option.calculatedBy === "unit" || !option.calculatedBy) {
+    return option.unitPrice * quantity
+  }
+
+  // Default calculation
   return option.unitPrice * quantity
 }

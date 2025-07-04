@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useQuote } from "@/context/quote-context"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -64,7 +64,7 @@ const US_STATES = [
 
 const SALES_REPS = [
   { name: "Kendall Hostetler", phone: "682-257-1762", email: "kendall@wolfvalleybuildings.com" },
-  { name: "Walden Fenster", phone: "307-624-0015", email: "walden@wolfvalleybuildings.com" },
+  { name: "Walden", phone: "307-624-0015", email: "walden@wolfvalleybuildings.com" },
   { name: "Steven Lockwood", phone: "682-877-8066", email: "steven@wolfvalleybuildings.com" },
   { name: "Luis Enriquez", phone: "682-382-3922", email: "luis@wolfvalleybuildings.com" },
   { name: "Jonathan Barnes", phone: "682—356-6711", email: "jonathan@wolfvalleybuildings.com" },
@@ -76,6 +76,16 @@ export function CustomerInfoStep() {
   const { state, dispatch } = useQuote()
   const [customerEmailError, setCustomerEmailError] = useState("")
   const [salesRepEmailError, setSalesRepEmailError] = useState("")
+
+  // Pre-populate customer state to "TX" once on mount
+  useEffect(() => {
+    if (!state.customer.state) {
+      dispatch({
+        type: "SET_CUSTOMER",
+        payload: { state: "TX" },
+      })
+    }
+  }, [state.customer.state, dispatch])
 
   // Email validation function
   const validateEmail = (email: string): boolean => {
@@ -232,7 +242,7 @@ export function CustomerInfoStep() {
             <div className="space-y-2">
               <Label htmlFor="state">State *</Label>
               <Select
-                value={state.customer.state || ""}
+                value={state.customer.state || "TX"}
                 onValueChange={(value) => handleCustomerChange("state", value)}
               >
                 <SelectTrigger>
@@ -353,7 +363,7 @@ export function CustomerInfoStep() {
       {/* Navigation */}
       <div className="flex justify-end pt-6">
         <Button onClick={handleNext} disabled={!canProceed} className="stellar-button-primary">
-          Continue to Product Selection
+          Next
         </Button>
       </div>
     </div>

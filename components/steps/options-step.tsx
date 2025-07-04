@@ -10,10 +10,10 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Settings } from "lucide-react"
-import { tinyHomeOptions } from "@/data/tiny-home-options"
-import { shedOptions } from "@/data/shed-options"
-import { cabinShellOptions } from "@/data/cabin-shell-options"
-import { partialsOptions } from "@/data/partials-options"
+import { tinyHomeOptions, calculateTinyHomeOptionPrice } from "@/data/tiny-home-options"
+import { shedOptions, calculateShedOptionPrice } from "@/data/shed-options"
+import { cabinShellOptions, calculateCabinShellOptionPrice } from "@/data/cabin-shell-options"
+import { partialsOptions, calculatePartialsOptionPrice } from "@/data/partials-options"
 import type { QuoteOption } from "@/types/quote"
 import type { CheckedState } from "@radix-ui/react-checkbox"
 import { wvbColors, colorsByCategory, defaultColorSelections } from "@/data/color-options"
@@ -22,12 +22,161 @@ export function OptionsStep() {
   const { state, dispatch } = useQuote()
   const basePrice = state.product?.basePrice ?? 0
   const [selectedOptions, setSelectedOptions] = useState<QuoteOption[]>(state.options || [])
+  const [optionQuantities, setOptionQuantities] = useState<Record<string, number>>({})
   const [customParameters, setCustomParameters] = useState<Record<string, number>>({})
   const [selectedColors, setSelectedColors] = useState<Record<string, string>>({
     roof: defaultColorSelections.roof,
     siding: defaultColorSelections.siding,
     trim: defaultColorSelections.trim,
   })
+
+  // Options that don't support quantity multiplication (one-time or fixed options)
+  const fixedQuantityOptions = [
+    "delivery-service",
+    "excavation-service",
+    "site-leveling",
+    "gravel-pad",
+    "temporary-fencing",
+    "electrical-hookup",
+    "plumbing-hookup",
+    "hvac-installation",
+    "foundation-prep",
+    "permit-assistance",
+
+    // Tiny Home package-based options
+    "luxury-vinyl-plank",
+    "hardwood-flooring",
+    "tile-flooring",
+    "granite-countertops",
+    "stainless-appliances",
+    "custom-cabinets",
+    "luxury-bathroom",
+    "walk-in-shower",
+    "tankless-water-heater",
+    "solar-package",
+    "upgraded-windows",
+    "covered-porch",
+    "deck-addition",
+    "smart-home-package",
+    "security-system",
+    "loft-storage",
+    "built-in-storage",
+    "spray-foam-insulation",
+
+    // Shed package options
+    "build-on-site",
+    "monolithic-concrete-slab",
+    "select-fill-delivery",
+    "steel-frame-axles",
+    "fireplace-package",
+
+    // Cabin Shell package options
+    "engineered-plans-new",
+    "engineered-plans-repeat",
+    "engineered-plans-reverse-minor",
+    "wood-staircase-package",
+    "36in-black-spiral-stair",
+    "loft-pulldown-ladder",
+
+    // Partials package options
+    "basic-electrical-package",
+    "standard-electrical-package",
+    "premium-electrical-package",
+    "basic-plumbing-package",
+    "standard-plumbing-package",
+    "spray-foam-insulation",
+    "installation-service",
+  ]
+
+  // Options that are calculated by square footage or linear feet (don't need quantity input)
+  const calculatedOptions = [
+    // Tiny Home calculated options
+    "main-floor-vinyl-plank",
+    "main-floor-rolled-vinyl",
+    "main-floor-pergo",
+    "loft-floor-vinyl-plank",
+    "loft-floor-pergo",
+    "ceiling-corrugated-metal",
+    "ceiling-shiplap-clear",
+    "ceiling-tongue-groove-clear",
+    "ceiling-shiplap-painted",
+    "ceiling-tongue-groove-painted",
+    "ceiling-textured-drywall",
+    "plybead-pine-clear",
+    "shiplap-pine-clear",
+    "tongue-groove-pine-clear",
+    "plybead-pine-painted",
+    "shiplap-pine-painted",
+    "textured-drywall",
+    "frp-wall-panel",
+    "countertop-formica",
+    "countertop-granite",
+    "countertop-butcher-block",
+    "vanity-top",
+
+    // Shed calculated options
+    "pressure-treated-plywood",
+    "floor-joist-12oc",
+    "interior-exterior-porch-floor-paint",
+    "raise-walls-additional-foot",
+    "custom-exterior-paint-color",
+    "screened-porch",
+    "upgrade-studs-2x6",
+    "upgrade-studs-12oc",
+    "vertical-lp-smartsiding",
+    "horizontal-8inch-lap-siding",
+    "board-batten-siding",
+    "log-siding",
+    "cypress-board-batten",
+    "silver-tech-siding",
+    "house-wrap",
+    "osb-backer-board",
+
+    // Cabin Shell calculated options
+    "3-4-pressure-treated-plywood",
+    "main-floor-vinyl-plank",
+    "main-floor-rolled-vinyl",
+    "main-floor-pergo-timber-craft",
+    "loft-floor-vinyl-plank",
+    "loft-floor-rolled-vinyl",
+    "loft-floor-pergo-timber-craft",
+    "corrugated-metal-ceiling",
+    "1x8-shiplap-knotty-pine-ceiling-clear",
+    "1x6-tongue-groove-knotty-pine-ceiling-clear",
+    "1x8-shiplap-knotty-pine-ceiling-painted",
+    "1x6-tongue-groove-knotty-pine-ceiling-painted",
+    "textured-drywall-ceiling",
+    "economy-plybead-knotty-pine-clear",
+    "1x8-shiplap-knotty-pine-clear",
+    "1x5-tongue-groove-knotty-pine-clear",
+    "economy-plybead-knotty-pine-painted",
+    "1x8-shiplap-knotty-pine-painted",
+    "textured-drywall-painted",
+    "frp-wall-panel",
+
+    // Partials calculated options
+    "concrete-slab-4inch",
+    "concrete-slab-6inch",
+    "pier-and-beam",
+    "crawl-space",
+    "floor-framing",
+    "wall-framing",
+    "roof-framing",
+    "metal-roofing-29gauge",
+    "metal-roofing-26gauge",
+    "shingle-roofing",
+    "lp-smartsiding-vertical",
+    "lp-smartsiding-horizontal",
+    "board-batten-siding",
+    "fiberglass-insulation-walls",
+    "fiberglass-insulation-ceiling",
+    "subfloor-osb",
+    "subfloor-plywood",
+    "vinyl-flooring-package",
+    "laminate-flooring-package",
+    "drywall-walls",
+    "drywall-ceiling",
+  ]
 
   // Get available options based on product type
   const getAvailableOptions = () => {
@@ -73,36 +222,60 @@ export function OptionsStep() {
     {} as Record<string, QuoteOption[]>,
   )
 
-  // Calculate price for an option (handles custom parameters)
-  const calculateOptionPrice = (option: QuoteOption) => {
-    if (option.id === "delivery-service" && customParameters.deliveryMiles) {
-      return 500 + customParameters.deliveryMiles * 3 // Base $500 + $3/mile
-    }
-    if (option.id === "excavation-service" && customParameters.excavationHours) {
-      return customParameters.excavationHours * 150 // $150/hour
-    }
-    if (option.id === "site-leveling" && state.dimensions?.width && state.dimensions?.length) {
-      const sqft = state.dimensions.width * state.dimensions.length
-      return sqft * 2 // $2 per sq ft
-    }
-    if (option.id === "gravel-pad" && state.dimensions?.width && state.dimensions?.length) {
-      const sqft = state.dimensions.width * state.dimensions.length
-      return sqft * 3 // $3 per sq ft
-    }
-    if (option.id === "temporary-fencing" && customParameters.fencingFeet) {
-      return customParameters.fencingFeet * 8 // $8 per linear foot
-    }
+  // Check if an option supports quantity input
+  const supportsQuantityInput = (optionId: string) => {
+    return !fixedQuantityOptions.includes(optionId) && !calculatedOptions.includes(optionId)
+  }
 
-    return option.price ?? (option as any).unitPrice ?? 0
+  // Calculate price for an option with proper multiplication
+  const calculateOptionPrice = (option: QuoteOption, quantity = 1) => {
+    const originalOption = availableOptions.find((o) => o.id === option.id)
+    if (!originalOption) return option.price || 0
+
+    const dimensions =
+      state.dimensions?.width && state.dimensions?.length && state.dimensions?.wallHeight
+        ? {
+            width: state.dimensions.width,
+            length: state.dimensions.length,
+            wallHeight: state.dimensions.wallHeight,
+          }
+        : undefined
+
+    // For calculated options (sqft, linft), don't multiply by quantity
+    const effectiveQuantity = calculatedOptions.includes(option.id) ? 1 : quantity
+
+    // Use the appropriate calculation function based on product type
+    switch (state.product?.productType) {
+      case "tiny-homes":
+        return calculateTinyHomeOptionPrice(originalOption as any, effectiveQuantity, dimensions)
+      case "sheds":
+        return calculateShedOptionPrice
+          ? calculateShedOptionPrice(originalOption as any, effectiveQuantity, dimensions)
+          : (option.price || 0) * effectiveQuantity
+      case "cabin-shells":
+        return calculateCabinShellOptionPrice
+          ? calculateCabinShellOptionPrice(originalOption as any, effectiveQuantity, dimensions)
+          : (option.price || 0) * effectiveQuantity
+      case "partials":
+        return calculatePartialsOptionPrice
+          ? calculatePartialsOptionPrice(originalOption as any, effectiveQuantity, dimensions, customParameters)
+          : (option.price || 0) * effectiveQuantity
+      default:
+        return (option.price || 0) * effectiveQuantity
+    }
   }
 
   // Handle option selection
   const handleOptionToggle = (option: QuoteOption, checked: CheckedState) => {
     const isSelected = checked === true
+    const quantity = supportsQuantityInput(option.id) ? optionQuantities[option.id] || 1 : 1
+    const calculatedPrice = calculateOptionPrice(option, quantity)
+
     const updatedOption = {
       ...option,
       selected: isSelected,
-      price: calculateOptionPrice(option),
+      price: calculatedPrice,
+      quantity: quantity, // Store quantity in the option
     }
 
     if (isSelected) {
@@ -122,6 +295,23 @@ export function OptionsStep() {
     }
   }
 
+  // Handle quantity changes
+  const handleQuantityChange = (optionId: string, quantity: number) => {
+    setOptionQuantities((prev) => ({ ...prev, [optionId]: quantity }))
+
+    // Update the selected option price
+    const selectedOption = selectedOptions.find((o) => o.id === optionId)
+    if (selectedOption) {
+      const originalOption = availableOptions.find((o) => o.id === optionId)
+      if (originalOption) {
+        const newPrice = calculateOptionPrice(selectedOption, quantity)
+        setSelectedOptions((prev) =>
+          prev.map((o) => (o.id === optionId ? { ...o, price: newPrice, quantity: quantity } : o)),
+        )
+      }
+    }
+  }
+
   // Handle custom parameter changes
   const handleParameterChange = (optionId: string, parameterKey: string, value: number) => {
     setCustomParameters((prev) => ({ ...prev, [parameterKey]: value }))
@@ -129,7 +319,8 @@ export function OptionsStep() {
     // Update the option price
     const option = selectedOptions.find((o) => o.id === optionId)
     if (option) {
-      const updatedOption = { ...option, price: calculateOptionPrice({ ...option, price: value }) }
+      const quantity = supportsQuantityInput(optionId) ? optionQuantities[optionId] || 1 : 1
+      const updatedOption = { ...option, price: calculateOptionPrice(option, quantity) }
       setSelectedOptions((prev) => prev.map((o) => (o.id === optionId ? updatedOption : o)))
     }
   }
@@ -165,13 +356,14 @@ export function OptionsStep() {
       .map(([category, colorId]) => {
         const color = wvbColors.find((c) => c.id === colorId)
         return {
-          id: colorId,
+          id: `${category}-${colorId}`, // Make unique key by combining category and colorId
           name: `${color?.name} ${category.charAt(0).toUpperCase() + category.slice(1)}`,
           price: color?.price || 0,
           category: `${category}-color`,
           productTypes: ["tiny-homes", "cabin-shells", "sheds", "partials"],
           selected: true,
           description: color?.description,
+          quantity: 1,
         }
       })
       .filter(Boolean)
@@ -204,6 +396,58 @@ export function OptionsStep() {
     return categoryOptions.filter((option) => selectedOptions.some((s) => s.id === option.id)).length
   }
 
+  // Get default quantity for an option
+  const getDefaultQuantity = (optionId: string) => {
+    const originalOption = availableOptions.find((o) => o.id === optionId)
+    return originalOption?.defaultQuantity || 1
+  }
+
+  // Get display name for category
+  const getCategoryDisplayName = (category: string) => {
+    const categoryNames: Record<string, string> = {
+      // Common categories
+      flooring: "Flooring (Per Sq Ft)",
+      "flooring-packages": "Flooring Packages",
+      "kitchen-cabinets": "Kitchen Cabinets (Per Lin Ft)",
+      "kitchen-countertops": "Kitchen Countertops (Per Sq Ft)",
+      "kitchen-packages": "Kitchen Packages",
+      "wall-finish": "Wall Finishes (Per Sq Ft)",
+      ceiling: "Ceiling Finishes (Per Sq Ft)",
+      electrical: "Electrical",
+      hvac: "HVAC",
+      plumbing: "Plumbing",
+      bathroom: "Bathroom Packages",
+      utilities: "Utilities",
+      "windows-doors": "Windows & Doors",
+      exterior: "Exterior Features",
+      technology: "Technology",
+      storage: "Storage Solutions",
+      insulation: "Insulation & Efficiency",
+
+      // Shed specific
+      "animal-shelter": "Animal Shelter Features",
+      construction: "Construction Options",
+      foundation: "Foundation Options",
+      delivery: "Delivery & Setup",
+      walls: "Wall Upgrades (Per Wall Sq Ft)",
+      siding: "Siding Options (Per Wall Sq Ft)",
+      roofing: "Roofing Options",
+
+      // Cabin Shell specific
+      interior: "Interior Features",
+      engineering: "Engineering & Plans",
+
+      // Partials specific
+      framing: "Framing (Per Sq Ft)",
+      "electrical-packages": "Electrical Packages",
+      "plumbing-packages": "Plumbing Packages",
+      "insulation-packages": "Insulation Packages",
+      "interior-finish": "Interior Finishes (Per Sq Ft)",
+      services: "Services",
+    }
+    return categoryNames[category] || category.charAt(0).toUpperCase() + category.slice(1)
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -229,7 +473,7 @@ export function OptionsStep() {
               <AccordionTrigger className="px-6 py-4 hover:no-underline">
                 <div className="flex items-center justify-between w-full">
                   <div className="flex items-center space-x-3">
-                    <span className="stellar-subheading text-wv-navy">{category}</span>
+                    <span className="stellar-subheading text-wv-navy">{getCategoryDisplayName(category)}</span>
                     {selectedCount > 0 && (
                       <Badge variant="outline" className="bg-wv-red/10 text-wv-red border-wv-red">
                         {selectedCount} selected
@@ -247,7 +491,10 @@ export function OptionsStep() {
                 <div className="space-y-4">
                   {options.map((option) => {
                     const isSelected = isOptionSelected(option.id)
-                    const calculatedPrice = calculateOptionPrice(option)
+                    const quantity = supportsQuantityInput(option.id)
+                      ? optionQuantities[option.id] || getDefaultQuantity(option.id)
+                      : 1
+                    const calculatedPrice = calculateOptionPrice(option, quantity)
 
                     return (
                       <div key={option.id} className="space-y-3">
@@ -266,11 +513,50 @@ export function OptionsStep() {
                             </div>
                           </div>
                           <div className="text-right">
-                            <span className="stellar-subheading text-wv-red">
-                              ${(calculatedPrice ?? 0).toLocaleString()}
-                            </span>
+                            <span className="stellar-subheading text-wv-red">${calculatedPrice.toLocaleString()}</span>
                           </div>
                         </div>
+
+                        {/* Quantity Input - Only show for options that support quantity input */}
+                        {isSelected && supportsQuantityInput(option.id) && (
+                          <div className="ml-6 flex items-center space-x-4">
+                            <div className="flex items-center space-x-2">
+                              <Label htmlFor={`qty-${option.id}`} className="text-sm">
+                                Quantity:
+                              </Label>
+                              <Input
+                                id={`qty-${option.id}`}
+                                type="number"
+                                value={quantity}
+                                onChange={(e) => handleQuantityChange(option.id, Number(e.target.value))}
+                                className="w-20 h-8"
+                                min="1"
+                                max="100"
+                              />
+                            </div>
+                            <div className="text-sm text-wv-gray">
+                              Unit Price: ${(calculatedPrice / quantity).toLocaleString()}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Show calculation info for sqft/linft options */}
+                        {isSelected && calculatedOptions.includes(option.id) && (
+                          <div className="ml-6 text-sm text-wv-gray">
+                            {(() => {
+                              const originalOption = availableOptions.find((o) => o.id === option.id)
+                              if (originalOption?.calculatedBy === "sqft" && state.dimensions) {
+                                const sqft = (state.dimensions.width || 0) * (state.dimensions.length || 0)
+                                return `Calculated: ${sqft} sq ft × $${originalOption.unitPrice} = $${calculatedPrice.toLocaleString()}`
+                              }
+                              if (originalOption?.calculatedBy === "linft") {
+                                const linft = originalOption.defaultQuantity || 1
+                                return `Calculated: ${linft} lin ft × $${originalOption.unitPrice} = $${calculatedPrice.toLocaleString()}`
+                              }
+                              return null
+                            })()}
+                          </div>
+                        )}
 
                         {/* Custom Parameters */}
                         {isSelected && option.id === "delivery-service" && (
@@ -353,7 +639,7 @@ export function OptionsStep() {
                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
                   {colorsByCategory.roof.map((color) => (
                     <button
-                      key={color.id}
+                      key={`roof-${color.id}`}
                       onClick={() => handleColorSelection("roof", color.id)}
                       className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
                         selectedColors.roof === color.id
@@ -380,7 +666,7 @@ export function OptionsStep() {
                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
                   {colorsByCategory.siding.map((color) => (
                     <button
-                      key={color.id}
+                      key={`siding-${color.id}`}
                       onClick={() => handleColorSelection("siding", color.id)}
                       className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
                         selectedColors.siding === color.id
@@ -407,7 +693,7 @@ export function OptionsStep() {
                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
                   {colorsByCategory.trim.map((color) => (
                     <button
-                      key={color.id}
+                      key={`trim-${color.id}`}
                       onClick={() => handleColorSelection("trim", color.id)}
                       className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
                         selectedColors.trim === color.id

@@ -54,9 +54,9 @@ export interface QuoteOption {
   price: number
   category: string
   productTypes: string[]
-  required?: boolean
   selected: boolean
   description?: string
+  quantity?: number // Add quantity field
 }
 
 export interface DeliveryOption {
@@ -89,18 +89,114 @@ export interface RTODetails {
 
 export interface Quote {
   id: string
-  customer: CustomerInfo
-  salesRep: SalesRepInfo
-  product: ProductModel
-  dimensions: BuildingDimensions
-  options: QuoteOption[]
-  delivery: DeliveryOption | null
-  pricing: PricingDetails
-  rto: RTODetails
-  notes: string
   createdAt: Date
+  customer: {
+    firstName: string
+    lastName: string
+    email: string
+    phone: string
+    address: string
+    city: string
+    state: string
+    zip: string
+    company?: string
+  }
+  salesRep: {
+    name: string
+    email: string
+    phone: string
+  }
+  product: {
+    id: string
+    name: string
+    description: string
+    basePrice: number
+    productType: string
+    squareFootage: number
+    bedrooms: number
+    bathrooms: number
+  }
+  dimensions: {
+    width: number
+    length: number
+    wallHeight: number
+  }
+  options: QuoteOption[]
+  pricing: {
+    subtotal: number
+    taxRate: number
+    taxAmount: number
+    deliveryPrice: number
+    total: number
+  }
+  rto: {
+    enabled: boolean
+    downPayment: number
+    monthlyPayment: number
+    term: number
+    interestRate: number
+    totalOfPayments: number
+  }
+  notes?: string
 }
 
 export interface WorkOrder extends Quote {
   status: "draft" | "submitted" | "approved" | "in-production" | "completed"
 }
+
+export interface QuoteState {
+  currentStep: number
+  productType: string | null
+  product: any | null
+  dimensions: {
+    width: number
+    length: number
+    wallHeight: number
+  } | null
+  options: QuoteOption[]
+  customer: {
+    firstName: string
+    lastName: string
+    email: string
+    phone: string
+    address: string
+    city: string
+    state: string
+    zip: string
+    company?: string
+  } | null
+  salesRep: {
+    name: string
+    email: string
+    phone: string
+  } | null
+  pricing: {
+    subtotal: number
+    taxRate: number
+    taxAmount: number
+    deliveryPrice: number
+    total: number
+  } | null
+  rto: {
+    enabled: boolean
+    downPayment: number
+    monthlyPayment: number
+    term: number
+    interestRate: number
+    totalOfPayments: number
+  } | null
+  notes?: string
+}
+
+export type QuoteAction =
+  | { type: "SET_STEP"; payload: number }
+  | { type: "SET_PRODUCT_TYPE"; payload: string }
+  | { type: "SET_PRODUCT"; payload: any }
+  | { type: "SET_DIMENSIONS"; payload: { width: number; length: number; wallHeight: number } }
+  | { type: "SET_OPTIONS"; payload: QuoteOption[] }
+  | { type: "SET_CUSTOMER"; payload: QuoteState["customer"] }
+  | { type: "SET_SALES_REP"; payload: QuoteState["salesRep"] }
+  | { type: "SET_PRICING"; payload: QuoteState["pricing"] }
+  | { type: "SET_RTO"; payload: QuoteState["rto"] }
+  | { type: "SET_NOTES"; payload: string }
+  | { type: "RESET" }

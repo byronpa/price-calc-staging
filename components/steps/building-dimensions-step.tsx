@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useQuote } from "@/context/quote-context"
-import { Info } from "lucide-react"
+import { Info, Lock } from "lucide-react"
 
 export function BuildingDimensionsStep() {
   const { state, dispatch } = useQuote()
@@ -17,7 +17,14 @@ export function BuildingDimensionsStep() {
     wallHeight: state.dimensions.wallHeight ?? state.product?.baseDimensions.height ?? 0,
   })
 
+  // Check if dimensions should be locked (for stock tiny homes)
+  const isDimensionsLocked = () => {
+    return state.product?.productType === "tiny-homes" && !state.product?.name.toLowerCase().includes("custom")
+  }
+
   const handleDimensionChange = (field: string, value: string) => {
+    if (isDimensionsLocked()) return // Don't allow changes for locked dimensions
+
     const numValue = Number.parseFloat(value) || 0
     const updated = { ...dimensions, [field]: numValue }
     setDimensions(updated)
@@ -33,7 +40,7 @@ export function BuildingDimensionsStep() {
   }
 
   const resetToBase = () => {
-    if (state.product) {
+    if (state.product && !isDimensionsLocked()) {
       const baseDimensions = {
         width: state.product.baseDimensions.width,
         length: state.product.baseDimensions.length,
@@ -75,9 +82,22 @@ export function BuildingDimensionsStep() {
         {/* Dimension Controls */}
         <Card>
           <CardHeader>
-            <CardTitle>Building Dimensions</CardTitle>
+            <CardTitle className="flex items-center space-x-2">
+              <span>Building Dimensions</span>
+              {isDimensionsLocked() && <Lock className="w-4 h-4 text-gray-500" />}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
+            {isDimensionsLocked() ? (
+              <Alert>
+                <Lock className="h-4 w-4" />
+                <AlertDescription>
+                  Dimensions are locked for stock tiny home models. Only custom tiny homes allow dimension
+                  modifications.
+                </AlertDescription>
+              </Alert>
+            ) : null}
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <Label htmlFor="width">Width (feet)</Label>
@@ -89,6 +109,7 @@ export function BuildingDimensionsStep() {
                   step="2"
                   value={dimensions.width.toString()}
                   onChange={(e) => handleDimensionChange("width", e.target.value)}
+                  disabled={isDimensionsLocked()}
                 />
               </div>
               <div>
@@ -101,6 +122,7 @@ export function BuildingDimensionsStep() {
                   step="2"
                   value={dimensions.length.toString()}
                   onChange={(e) => handleDimensionChange("length", e.target.value)}
+                  disabled={isDimensionsLocked()}
                 />
               </div>
               <div>
@@ -113,21 +135,25 @@ export function BuildingDimensionsStep() {
                   step="1"
                   value={dimensions.wallHeight.toString()}
                   onChange={(e) => handleDimensionChange("wallHeight", e.target.value)}
+                  disabled={isDimensionsLocked()}
                 />
               </div>
             </div>
 
-            <div className="flex justify-center">
-              <Button variant="outline" onClick={resetToBase}>
-                Reset to Base Dimensions
-              </Button>
-            </div>
+            {!isDimensionsLocked() && (
+              <div className="flex justify-center">
+                <Button variant="outline" onClick={resetToBase}>
+                  Reset to Base Dimensions
+                </Button>
+              </div>
+            )}
 
             <Alert>
               <Info className="h-4 w-4" />
               <AlertDescription>
-                Custom dimensions may affect pricing and delivery timeline. Our team will confirm feasibility and final
-                pricing.
+                {isDimensionsLocked()
+                  ? "Stock tiny home models come with fixed dimensions to ensure quality and compliance."
+                  : "Custom dimensions may affect pricing and delivery timeline. Our team will confirm feasibility and final pricing."}
               </AlertDescription>
             </Alert>
           </CardContent>
@@ -162,7 +188,7 @@ export function BuildingDimensionsStep() {
                 <span className="text-gray-600">Base Price:</span>
                 <span className="font-semibold">${state.product?.basePrice.toLocaleString()}</span>
               </div>
-              {priceDifference !== 0 && (
+              {priceDifference !== 0 && !isDimensionsLocked() && (
                 <div className="flex justify-between">
                   <span className="text-gray-600">Size Adjustment:</span>
                   <span className={`font-semibold ${priceDifference > 0 ? "text-red-600" : "text-green-600"}`}>
@@ -200,10 +226,10 @@ export function BuildingDimensionsStep() {
 
       <div className="flex justify-between">
         <Button variant="outline" onClick={handleBack}>
-          Back: Select Model
+          Back
         </Button>
         <Button onClick={handleNext} disabled={!dimensions?.width || !dimensions?.length || !dimensions?.wallHeight}>
-          Next: Options & Upgrades
+          Next
         </Button>
       </div>
     </div>
