@@ -132,21 +132,6 @@ export function generateQuotePDF(quote: Quote) {
     doc.setFont("helvetica", "normal")
     doc.setTextColor(...secondaryColor)
 
-    // Table headers
-    doc.setFont("helvetica", "bold")
-    doc.text("Item", 25, yPos)
-    doc.text("Qty", 120, yPos)
-    doc.text("Unit Price", 140, yPos)
-    doc.text("Total", 170, yPos)
-    yPos += 5
-
-    // Draw line under headers
-    doc.setLineWidth(0.3)
-    doc.line(20, yPos, 190, yPos)
-    yPos += 5
-
-    doc.setFont("helvetica", "normal")
-
     quote.options.forEach((option) => {
       // Check if we need a new page - be more conservative with space
       if (yPos > 275) {
@@ -154,25 +139,14 @@ export function generateQuotePDF(quote: Quote) {
         yPos = 20
       }
 
-      const quantity = (option as any).quantity || 1
-      const unitPrice = quantity > 1 ? option.price / quantity : option.price
-
       // Handle long option names with text wrapping
-      const splitOptionName = doc.splitTextToSize(option.name, 90)
+      const splitOptionName = doc.splitTextToSize(`• ${option.name}`, 130)
       doc.text(splitOptionName, 25, yPos)
-
-      // Quantity
-      doc.text(quantity.toString(), 120, yPos)
-
-      // Unit Price
-      doc.text(`$${unitPrice.toLocaleString()}`, 140, yPos)
-
-      // Total Price
-      doc.text(`$${option.price.toLocaleString()}`, 170, yPos)
+      doc.text(`$${option.price.toLocaleString()}`, 160, yPos)
 
       // Adjust yPos based on how many lines the option name takes
       const optionLines = Array.isArray(splitOptionName) ? splitOptionName.length : 1
-      yPos += Math.max(optionLines * 5, 5) // Minimum 5 points spacing
+      yPos += optionLines * 5
     })
   }
 
@@ -332,7 +306,7 @@ export function generateQuotePDF(quote: Quote) {
     doc.setFontSize(8)
     doc.text("Wolf Valley Buildings - Custom Building Solutions", 20, 285)
     doc.text(`Page ${i} of ${pageCount}`, 180, 285)
-    doc.text(`Quote valid for 30 days from ${quote.createdAt.toLocaleDateString()}`, 20, 290)
+    doc.text(`Quote valid for a week from ${quote.createdAt.toLocaleDateString()}`, 20, 290)
   }
 
   // Save the PDF
