@@ -9,27 +9,43 @@ interface ProgressIndicatorProps {
 }
 
 export function ProgressIndicator({ currentStep, totalSteps }: ProgressIndicatorProps = {}) {
-  const { state } = useQuote()
+  const { state, dispatch, getMaxAllowedStep } = useQuote()
   const isMobile = useIsMobile()
 
   const step = currentStep || state.currentStep
   const total = totalSteps || 6
+  const maxAllowedStep = getMaxAllowedStep()
 
   const steps = [
-    { number: 1, title: "Customer Info", description: "Contact details" },
-    { number: 2, title: "Building Type", description: "Select product" },
-    { number: 3, title: "Dimensions", description: "Size & specs" },
-    { number: 4, title: "Options", description: "Upgrades" },
-    { number: 5, title: "Pricing", description: "Review costs" },
-    { number: 6, title: "Final Quote", description: "Complete" },
+    { number: 0, title: "Customer Info", description: "customer info", key: "customer-info" },
+    { number: 1, title: "Product Type", description: "Select product", key: "product-type" },
+    { number: 2, title: "Model Selection", description: "Choose model", key: "model-selection" },
+    { number: 3, title: "Dimensions", description: "Size & specs", key: "dimensions" },
+    { number: 4, title: "Options", description: "Upgrades", key: "options" },
+    { number: 5, title: "Pricing", description: "Review costs", key: "pricing" },
+    { number: 6, title: "Final Quote", description: "Complete", key: "final-quote" },
   ]
+
+  const handleStepClick = (stepNumber: number) => {
+    // Only allow navigation to steps that meet validation requirements
+    if (stepNumber <= maxAllowedStep) {
+      dispatch({
+        type: "SET_STEP",
+        payload: stepNumber,
+      })
+    }
+  }
+
+  const isStepClickable = (stepNumber: number) => {
+    return stepNumber <= maxAllowedStep
+  }
 
   if (isMobile) {
     return (
       <div className="mb-8">
         <div className="flex items-center justify-between mb-4">
           <span className="text-sm font-medium text-gray-600">
-            Step {step} of {total}
+            Step {step + 1} of {total + 1}
           </span>
           <span className="text-sm text-gray-500">{Math.round((step / total) * 100)}% Complete</span>
         </div>
@@ -37,13 +53,34 @@ export function ProgressIndicator({ currentStep, totalSteps }: ProgressIndicator
         <div className="w-full bg-gray-200 rounded-full h-2 mb-4">
           <div
             className="bg-blue-600 h-2 rounded-full transition-all duration-300 ease-in-out"
-            style={{ width: `${(step / total) * 100}%` }}
+            style={{ width: `${((step + 1) / (total + 1)) * 100}%` }}
           />
         </div>
 
         <div className="text-center">
-          <h3 className="font-semibold text-gray-900">{steps[step - 1]?.title}</h3>
-          <p className="text-sm text-gray-600">{steps[step - 1]?.description}</p>
+          <h3 className="font-semibold text-gray-900">{steps[step]?.title}</h3>
+          <p className="text-sm text-gray-600">{steps[step]?.description}</p>
+        </div>
+
+        {/* Mobile Step Navigation */}
+        <div className="flex justify-center mt-4 space-x-2">
+          {steps.map((stepItem) => (
+            <button
+              key={stepItem.number}
+              onClick={() => handleStepClick(stepItem.number)}
+              disabled={!isStepClickable(stepItem.number)}
+              className={`w-3 h-3 rounded-full transition-all ${
+                stepItem.number < step
+                  ? "bg-green-600 cursor-pointer hover:bg-green-700"
+                  : stepItem.number === step
+                    ? "bg-blue-600"
+                    : isStepClickable(stepItem.number)
+                      ? "bg-gray-300 cursor-pointer hover:bg-gray-400"
+                      : "bg-gray-200 cursor-not-allowed"
+              }`}
+              title={`${stepItem.title} - ${stepItem.description}`}
+            />
+          ))}
         </div>
       </div>
     )
@@ -55,17 +92,22 @@ export function ProgressIndicator({ currentStep, totalSteps }: ProgressIndicator
         {steps.map((stepItem, index) => (
           <div key={stepItem.number} className="flex items-center">
             <div className="flex flex-col items-center">
-              <div
-                className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium transition-colors ${
+              <button
+                onClick={() => handleStepClick(stepItem.number)}
+                disabled={!isStepClickable(stepItem.number)}
+                className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium transition-all ${
                   stepItem.number < step
-                    ? "bg-green-600 text-white"
+                    ? "bg-green-600 text-white cursor-pointer hover:bg-green-700"
                     : stepItem.number === step
                       ? "bg-blue-600 text-white"
-                      : "bg-gray-200 text-gray-600"
-                }`}
+                      : isStepClickable(stepItem.number)
+                        ? "bg-gray-200 text-gray-600 cursor-pointer hover:bg-gray-300"
+                        : "bg-gray-200 text-gray-600 cursor-not-allowed"
+                } ${isStepClickable(stepItem.number) ? "hover:scale-105" : ""}`}
+                title={isStepClickable(stepItem.number) ? `Go to ${stepItem.title}` : `Complete previous steps first`}
               >
-                {stepItem.number < step ? "✓" : stepItem.number}
-              </div>
+                {stepItem.number < step ? "✓" : stepItem.number + 1}
+              </button>
               <div className="mt-2 text-center">
                 <div className="text-sm font-medium text-gray-900">{stepItem.title}</div>
                 <div className="text-xs text-gray-500">{stepItem.description}</div>

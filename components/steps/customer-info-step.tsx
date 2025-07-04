@@ -59,7 +59,7 @@ const US_STATES = [
   "WA",
   "WV",
   "WI",
-  "WY", 
+  "WY",
 ]
 
 const SALES_REPS = [
@@ -127,29 +127,32 @@ export function CustomerInfoStep() {
   }
 
   const handleNext = () => {
-    dispatch({
-      type: "SET_STEP",
-      payload: state.currentStep + 1,
-    })
+    // Double-check validation before proceeding
+    if (canProceed) {
+      dispatch({
+        type: "SET_STEP",
+        payload: 1, // Go to product type step
+      })
+    }
   }
 
   // Check if all required fields are filled and emails are valid
   const canProceed =
-    (state.customer.firstName || "") !== "" &&
-    (state.customer.lastName || "") !== "" &&
-    (state.customer.address || "") !== "" &&
-    (state.customer.city || "") !== "" &&
+    (state.customer.firstName?.trim() || "") !== "" &&
+    (state.customer.lastName?.trim() || "") !== "" &&
+    (state.customer.address?.trim() || "") !== "" &&
+    (state.customer.city?.trim() || "") !== "" &&
     (state.customer.state || "") !== "" &&
-    (state.customer.zip || "") !== "" &&
-    (state.customer.phone || "") !== "" &&
-    (state.customer.email || "") !== "" &&
-    (state.salesRep.name || "") !== "" &&
-    (state.salesRep.phone || "") !== "" &&
-    (state.salesRep.email || "") !== "" &&
+    (state.customer.zip?.trim() || "") !== "" &&
+    (state.customer.phone?.trim() || "") !== "" &&
+    (state.customer.email?.trim() || "") !== "" &&
+    (state.salesRep.name?.trim() || "") !== "" &&
+    (state.salesRep.phone?.trim() || "") !== "" &&
+    (state.salesRep.email?.trim() || "") !== "" &&
     !customerEmailError &&
     !salesRepEmailError &&
-    validateEmail(state.customer.email || "") &&
-    validateEmail(state.salesRep.email || "")
+    validateEmail(state.customer.email?.trim() || "") &&
+    validateEmail(state.salesRep.email?.trim() || "")
 
   return (
     <div className="space-y-6">

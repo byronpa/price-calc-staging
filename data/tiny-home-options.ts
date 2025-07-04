@@ -505,15 +505,6 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     calculatedBy: "sqft",
   },
   {
-    id: "loft-floor-rolled-vinyl",
-    name: "Loft Floor Rolled Vinyl",
-    unitPrice: 7,
-    unit: "sq ft",
-    category: "flooring",
-    description: "Rolled vinyl flooring for loft",
-    calculatedBy: "sqft",
-  },
-  {
     id: "loft-floor-pergo",
     name: "Loft Floor Pergo Timber Craft Plank",
     unitPrice: 7,

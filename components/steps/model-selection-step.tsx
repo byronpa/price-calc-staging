@@ -7,7 +7,7 @@ import { useQuote } from "@/context/quote-context"
 import { productModels } from "@/data/wolf-valley-products"
 
 export function ModelSelectionStep() {
-  const { state, dispatch } = useQuote()
+  const { state, dispatch, isProductTypeComplete, isCustomerInfoComplete } = useQuote()
 
   const availableModels = productModels.filter((model) => model.productType === state.selectedProductType)
 
@@ -24,7 +24,9 @@ export function ModelSelectionStep() {
   }
 
   const handleNext = () => {
-    dispatch({ type: "SET_STEP", payload: 3 })
+    if (state.product && isProductTypeComplete() && isCustomerInfoComplete()) {
+      dispatch({ type: "SET_STEP", payload: 3 })
+    }
   }
 
   const handleBack = () => {
@@ -43,6 +45,8 @@ export function ModelSelectionStep() {
         return "Models"
     }
   }
+
+  const canProceed = state.product && isProductTypeComplete() && isCustomerInfoComplete()
 
   return (
     <div className="space-y-6">
@@ -107,7 +111,7 @@ export function ModelSelectionStep() {
         <Button variant="outline" onClick={handleBack}>
           Back: Product Type
         </Button>
-        <Button onClick={handleNext} disabled={!state.product}>
+        <Button onClick={handleNext} disabled={!canProceed}>
           Next: Customize Dimensions
         </Button>
       </div>

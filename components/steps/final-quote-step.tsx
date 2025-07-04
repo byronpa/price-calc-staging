@@ -274,8 +274,8 @@ export function FinalQuoteStep() {
               <div className="space-y-3">
                 <h4 className="stellar-subheading text-wv-navy">Selected Options & Upgrades</h4>
                 <div className="space-y-2">
-                  {state.options.map((option) => (
-                    <div key={option.id} className="flex justify-between items-center py-2 px-3 bg-gray-50 rounded">
+                  {state.options.map((option, index) => (
+                    <div key={`${option.id}-${index}`} className="flex justify-between items-center py-2 px-3 bg-gray-50 rounded">
                       <div>
                         <span className="stellar-body">{option.name}</span>
                         {option.description && <p className="text-sm text-wv-gray">{option.description}</p>}

@@ -21,7 +21,7 @@ export interface ProductModel {
   name: string
   basePrice: number
   maxPrice?: number
-  productType: "tiny-homes" | "cabin-shells" | "animal-shelters" | "sheds"
+  productType: "tiny-homes" | "cabin-shells" | "animal-shelters" | "sheds" | "partials"
   description: string
   baseDimensions: {
     width: number

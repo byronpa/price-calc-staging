@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useQuote } from "@/context/quote-context"
-import { Home, Hammer, PawPrint, Warehouse } from "lucide-react"
+import { Home, Hammer, PawPrint, Warehouse, Wrench } from "lucide-react"
 
 const productTypes = [
   {
@@ -38,22 +38,34 @@ const productTypes = [
     priceRange: "$3,000 - $15,000",
     features: ["Multiple Styles", "Storage Solutions", "Workshop Ready", "Customizable"],
   },
+  {
+    id: "partials",
+    name: "Partials",
+    description: "Individual services and components - foundation, delivery, setup, and finishing services",
+    icon: Wrench,
+    priceRange: "$1,000 - $20,000",
+    features: ["Foundation Services", "Delivery & Setup", "Site Preparation", "Finishing Work"],
+  },
 ]
 
 export function ProductTypeStep() {
-  const { state, dispatch } = useQuote()
+  const { state, dispatch, isCustomerInfoComplete } = useQuote()
 
   const handleProductTypeSelect = (productType: string) => {
     dispatch({ type: "SET_PRODUCT_TYPE", payload: productType })
   }
 
   const handleNext = () => {
-    dispatch({ type: "SET_STEP", payload: 2 })
+    if (state.selectedProductType && isCustomerInfoComplete()) {
+      dispatch({ type: "SET_STEP", payload: 2 })
+    }
   }
 
   const handleBack = () => {
     dispatch({ type: "SET_STEP", payload: 0 })
   }
+
+  const canProceed = state.selectedProductType && isCustomerInfoComplete()
 
   return (
     <div className="space-y-6">
@@ -62,7 +74,7 @@ export function ProductTypeStep() {
         <p className="stellar-body text-wv-gray">Choose the product category that best fits your project needs</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {productTypes.map((type) => {
           const IconComponent = type.icon
           return (
@@ -100,7 +112,7 @@ export function ProductTypeStep() {
         <Button variant="outline" onClick={handleBack} className="stellar-button-outline bg-transparent">
           Back: Customer Info
         </Button>
-        <Button onClick={handleNext} disabled={!state.selectedProductType} className="stellar-button-primary">
+        <Button onClick={handleNext} disabled={!canProceed} className="stellar-button-primary">
           Next: Select Model
         </Button>
       </div>

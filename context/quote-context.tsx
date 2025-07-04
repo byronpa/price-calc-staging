@@ -1,16 +1,17 @@
 "use client"
 
+import type { ReactNode } from "react"
 import type React from "react"
-import { createContext, useContext, useReducer, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useReducer } from "react"
 import type {
-  CustomerInfo,
-  SalesRepInfo,
-  ProductModel,
   BuildingDimensions,
-  QuoteOption,
+  CustomerInfo,
   DeliveryOption,
+  ProductModel,
   PricingDetails,
+  QuoteOption,
   RTODetails,
+  SalesRepInfo,
 } from "@/types/quote"
 
 interface QuoteState {
@@ -80,21 +81,87 @@ function quoteReducer(state: QuoteState, action: QuoteAction): QuoteState {
     case "SET_NOTES":
       return { ...state, notes: action.payload }
     case "RESET_QUOTE":
+      // Preserve salesRep so they don’t have to re-select after a reset
       return { ...initialState, salesRep: state.salesRep }
     default:
       return state
   }
 }
 
+/* ------------- Validation helpers ------------- */
+function isValidEmail(email = "") {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+}
+
+function isCustomerInfoComplete(state: QuoteState) {
+  const { customer, salesRep } = state
+  return (
+    !!customer.firstName?.trim() &&
+    !!customer.lastName?.trim() &&
+    !!customer.address?.trim() &&
+    !!customer.city?.trim() &&
+    !!customer.state &&
+    !!customer.zip?.trim() &&
+    !!customer.phone?.trim() &&
+    !!customer.email?.trim() &&
+    !!salesRep.name?.trim() &&
+    !!salesRep.phone?.trim() &&
+    !!salesRep.email?.trim() &&
+    isValidEmail(customer.email) &&
+    isValidEmail(salesRep.email)
+  )
+}
+
+function isProductTypeComplete(state: QuoteState) {
+  return state.selectedProductType !== ""
+}
+
+function isModelSelectionComplete(state: QuoteState) {
+  return state.product !== null
+}
+
+function getMaxAllowedStep(state: QuoteState): number {
+  if (!isCustomerInfoComplete(state)) return 0
+  if (!isProductTypeComplete(state)) return 1
+  if (!isModelSelectionComplete(state)) return 2
+  // add more rules for future steps here …
+  return 6 // allow navigating anywhere after the first three are done
+}
+
+/* ------------- Context ------------- */
 const QuoteContext = createContext<{
   state: QuoteState
   dispatch: React.Dispatch<QuoteAction>
+  // helpers
+  isCustomerInfoComplete: () => boolean
+  isProductTypeComplete: () => boolean
+  isModelSelectionComplete: () => boolean
+  getMaxAllowedStep: () => number
 } | null>(null)
 
 export function QuoteProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(quoteReducer, initialState)
 
-  return <QuoteContext.Provider value={{ state, dispatch }}>{children}</QuoteContext.Provider>
+  /* Memoised helper wrappers so components can call them via hook */
+  const memoisedIsCustomerInfoComplete = useCallback(() => isCustomerInfoComplete(state), [state])
+  const memoisedIsProductTypeComplete = useCallback(() => isProductTypeComplete(state), [state])
+  const memoisedIsModelSelectionComplete = useCallback(() => isModelSelectionComplete(state), [state])
+  const memoisedGetMaxAllowedStep = useCallback(() => getMaxAllowedStep(state), [state])
+
+  return (
+    <QuoteContext.Provider
+      value={{
+        state,
+        dispatch,
+        isCustomerInfoComplete: memoisedIsCustomerInfoComplete,
+        isProductTypeComplete: memoisedIsProductTypeComplete,
+        isModelSelectionComplete: memoisedIsModelSelectionComplete,
+        getMaxAllowedStep: memoisedGetMaxAllowedStep,
+      }}
+    >
+      {children}
+    </QuoteContext.Provider>
+  )
 }
 
 export function useQuote() {
