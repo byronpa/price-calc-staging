@@ -82,7 +82,7 @@ export function WolfValleyCalculator() {
               {/* Website */}
               <div className="flex items-center space-x-2 text-wv-gray">
                 <Globe className="w-3 h-3 sm:w-4 sm:h-4" />
-                <span className="stellar-body text-xs">Wolfvalleybuildings.com</span>
+                <a href="https://wolfvalleybuildings.com" target="_blank" rel="noopener noreferrer" className="stellar-body text-xs hover:text-wv-red transition-colors cursor-pointer">Wolfvalleybuildings.com</a>
               </div>
             </div>
           </div>
