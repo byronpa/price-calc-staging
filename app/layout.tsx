@@ -14,6 +14,9 @@ export const metadata: Metadata = {
   title: "Wolfvalley Buildings Calc",
   description: "Calculate quote price",
   generator: "Byron P.",
+  icons: {
+    icon: "/wolf-valley-icon.png",
+  },
 }
 
 export default function RootLayout({
