@@ -9,16 +9,61 @@ import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { FileText, Download, Mail, Calendar, CheckCircle } from "lucide-react"
+import { FileText, Download, Mail, Calendar, CheckCircle, Send, Loader2, AlertTriangle } from "lucide-react"
 
 export function FinalQuoteStep() {
   const { state, dispatch } = useQuote()
   const [notes, setNotes] = useState(state.notes || "")
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false)
+  const [isSubmittingToHubSpot, setIsSubmittingToHubSpot] = useState(false)
+  const [hubSpotSubmitted, setHubSpotSubmitted] = useState(false)
+  const [hubSpotResult, setHubSpotResult] = useState<any>(null)
 
   const handleNotesChange = (value: string) => {
     setNotes(value)
     dispatch({ type: "SET_NOTES", payload: value })
+  }
+
+  const handleSubmitToHubSpot = async () => {
+    setIsSubmittingToHubSpot(true)
+
+    try {
+      const response = await fetch("/api/submit-to-hubspot", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          customer: state.customer,
+          salesRep: state.salesRep,
+          selectedProductType: state.selectedProductType,
+        }),
+      })
+
+      const result = await response.json()
+
+      if (response.ok) {
+        setHubSpotSubmitted(true)
+        setHubSpotResult(result)
+
+        let message = `Successfully submitted to HubSpot! Contact ID: ${result.hubspotContactId}`
+        if (result.ownerAssigned) {
+          message += `\nOwner assigned: ${result.ownerEmail}`
+        } else {
+          message += `\nWarning: No owner found for sales rep email: ${result.ownerEmail}`
+        }
+
+        alert(message)
+      } else {
+        console.error("HubSpot submission error:", result)
+        alert(`Failed to submit to HubSpot: ${result.error}`)
+      }
+    } catch (error) {
+      console.error("Error submitting to HubSpot:", error)
+      alert("Error submitting to HubSpot. Please try again.")
+    } finally {
+      setIsSubmittingToHubSpot(false)
+    }
   }
 
   const handleGeneratePDF = async () => {
@@ -166,6 +211,28 @@ To implement email functionality, you need:
           <strong>Quote Valid Until:</strong> {getExpirationDate()} (1 week from today)
         </AlertDescription>
       </Alert>
+
+      {/* HubSpot Submission Status */}
+      {hubSpotSubmitted && hubSpotResult && (
+        <Alert
+          className={hubSpotResult.ownerAssigned ? "border-green-200 bg-green-50" : "border-yellow-200 bg-yellow-50"}
+        >
+          {hubSpotResult.ownerAssigned ? (
+            <CheckCircle className="h-4 w-4 text-green-600" />
+          ) : (
+            <AlertTriangle className="h-4 w-4 text-yellow-600" />
+          )}
+          <AlertDescription className={hubSpotResult.ownerAssigned ? "text-green-800" : "text-yellow-800"}>
+            <strong>Contact Created!</strong> HubSpot Contact ID: {hubSpotResult.hubspotContactId}
+            <br />
+            {hubSpotResult.ownerAssigned ? (
+              <>Owner assigned to: {hubSpotResult.ownerEmail}</>
+            ) : (
+              <>Warning: No owner found for sales rep email: {hubSpotResult.ownerEmail}</>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Customer Information */}
       <Card>
@@ -360,7 +427,29 @@ To implement email functionality, you need:
       </Card>
 
       {/* Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Button
+          onClick={handleSubmitToHubSpot}
+          disabled={isSubmittingToHubSpot || hubSpotSubmitted}
+          className="stellar-button-primary"
+        >
+          {isSubmittingToHubSpot ? (
+            <>
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              Submitting...
+            </>
+          ) : hubSpotSubmitted ? (
+            <>
+              <CheckCircle className="w-4 h-4 mr-2" />
+              Submitted
+            </>
+          ) : (
+            <>
+              <Send className="w-4 h-4 mr-2" />
+              Submit to CRM
+            </>
+          )}
+        </Button>
         <Button onClick={handleGeneratePDF} disabled={isGeneratingPDF} className="stellar-button-primary">
           <Download className="w-4 h-4 mr-2" />
           {isGeneratingPDF ? "Generating..." : "Download PDF"}

@@ -64,7 +64,7 @@ const US_STATES = [
 
 const SALES_REPS = [
   { name: "Kendall Hostetler", phone: "682-257-1762", email: "kendall@wolfvalleybuildings.com" },
-  { name: "Walden", phone: "307-624-0015", email: "walden@wolfvalleybuildings.com" },
+  { name: "Waldon", phone: "307-624-0015", email: "waldon@wolfvalleybuildings.com" },
   { name: "Steven Lockwood", phone: "682-877-8066", email: "steven@wolfvalleybuildings.com" },
   { name: "Luis Enriquez", phone: "682-382-3922", email: "luis@wolfvalleybuildings.com" },
   { name: "Jonathan Barnes", phone: "682—356-6711", email: "jonathan@wolfvalleybuildings.com" },
