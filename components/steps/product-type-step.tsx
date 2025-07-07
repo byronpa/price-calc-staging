@@ -19,7 +19,7 @@ const productTypes = [
     name: "Cabin Shells",
     description: "Structure only - framed, roofed, and ready for your custom interior finishing",
     icon: Hammer,
-    priceRange: "$30,000 - $55,000",
+    priceRange: "$15,000 - $43,200",
     features: ["Structure Only", "Custom Interior Ready", "DIY Friendly", "Cost Effective"],
   },
   {
@@ -43,7 +43,7 @@ const productTypes = [
     name: "Partials",
     description: "Individual services and components - foundation, delivery, setup, and finishing services",
     icon: Wrench,
-    priceRange: "$1,000 - $20,000",
+    priceRange: "$20,000 - $64,800",
     features: ["Foundation Services", "Delivery & Setup", "Site Preparation", "Finishing Work"],
   },
 ]
