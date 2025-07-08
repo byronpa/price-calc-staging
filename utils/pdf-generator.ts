@@ -1,309 +1,347 @@
 import jsPDF from "jspdf"
 import type { Quote } from "@/types/quote"
 
-// Wolf Valley brand colors
-const COLORS = {
-  primary: "#2A2B69", // Navy/Purple
-  secondary: "#D4524F", // Red/Orange
-  accent: "#C6C5C4", // Light Gray
-  dark: "#232323", // Dark Gray/Black
-  light: "#FFFFFF", // White
-  background: "#F8F9FA", // Light background
-}
-
 export function generateQuotePDF(quote: Quote) {
   const doc = new jsPDF()
-  const pageWidth = doc.internal.pageSize.width
-  const pageHeight = doc.internal.pageSize.height
-  let yPosition = 20
 
-  // Helper function to add branded header
-  const addHeader = () => {
-    // Background header bar
-    doc.setFillColor(COLORS.primary)
-    doc.rect(0, 0, pageWidth, 35, "F")
+  // Wolf Valley Brand Colors (from color palette)
+  const brandColors = {
+    primary: [42, 39, 105] as [number, number, number], // Navy/Purple #2A2869
+    secondary: [212, 82, 79] as [number, number, number], // Red/Orange #D4524F
+    dark: [35, 35, 35] as [number, number, number], // Dark Gray #232323
+    lightGray: [198, 197, 196] as [number, number, number], // Light Gray #C6C5C4
+    beige: [213, 198, 182] as [number, number, number], // Beige #D5C6B6
+    white: [255, 255, 255] as [number, number, number], // White
+    lightBackground: [248, 248, 248] as [number, number, number], // Very light gray for backgrounds
+  }
 
-    // Company name
-    doc.setTextColor(COLORS.light)
-    doc.setFontSize(24)
+  // Header with brand colors
+  doc.setFillColor(...brandColors.primary)
+  doc.rect(0, 0, 210, 35, "F")
+
+  // Add logo (if available in production, for now we'll use text-based branding)
+  try {
+    doc.addImage('/wolf-valley-logo-horizontal.png', 'PNG', 15, 8, 60, 20)
+  } catch (error) {
+    // Fallback to text-based logo
+    doc.setTextColor(...brandColors.white)
+    doc.setFontSize(28)
     doc.setFont("helvetica", "bold")
-    doc.text("WOLF VALLEY", 20, 20)
+    doc.text("WOLF VALLEY", 20, 18)
+
+    doc.setTextColor(...brandColors.secondary)
+    doc.setFontSize(16)
+    doc.setFont("helvetica", "bold")
+    doc.text("BUILDINGS", 20, 28)
+  }
+
+  // Quote info in header
+  doc.setTextColor(...brandColors.white)
+  doc.setFontSize(12)
+  doc.setFont("helvetica", "normal")
+  doc.text("Custom Building Quote", 20, 32)
+
+  // Quote details in top right
+  doc.setFontSize(10)
+  doc.text(`Quote #: ${quote.id}`, 150, 18)
+  doc.text(`Date: ${quote.createdAt.toLocaleDateString()}`, 150, 24)
+
+  let yPos = 50
+
+  // Section headers styling function
+  const addSectionHeader = (title: string, y: number) => {
+    doc.setFillColor(...brandColors.lightBackground)
+    doc.rect(15, y - 3, 180, 8, "F")
 
     doc.setFontSize(14)
-    doc.setFont("helvetica", "normal")
-    doc.text("BUILDINGS", 20, 28)
-
-    // Quote title
-    doc.setFontSize(18)
     doc.setFont("helvetica", "bold")
-    doc.text("QUOTE", pageWidth - 60, 22)
-
-    return 45 // Return next Y position
+    doc.setTextColor(...brandColors.primary)
+    doc.text(title, 20, y + 2)
+    return y + 12
   }
-
-  // Helper function to add section header
-  const addSectionHeader = (title: string, y: number) => {
-    doc.setFillColor(COLORS.secondary)
-    doc.rect(20, y - 5, pageWidth - 40, 12, "F")
-
-    doc.setTextColor(COLORS.light)
-    doc.setFontSize(12)
-    doc.setFont("helvetica", "bold")
-    doc.text(title, 25, y + 2)
-
-    return y + 20
-  }
-
-  // Helper function to add branded footer
-  const addFooter = (pageNum: number) => {
-    const footerY = pageHeight - 20
-
-    doc.setFillColor(COLORS.accent)
-    doc.rect(0, footerY - 5, pageWidth, 25, "F")
-
-    doc.setTextColor(COLORS.dark)
-    doc.setFontSize(10)
-    doc.setFont("helvetica", "normal")
-    doc.text("Wolf Valley Buildings - Professional Quote", 20, footerY)
-    doc.text(`Page ${pageNum}`, pageWidth - 30, footerY)
-    doc.text(new Date().toLocaleDateString(), pageWidth / 2 - 20, footerY)
-  }
-
-  // Start with header
-  yPosition = addHeader()
-
-  // Quote Information Section
-  yPosition = addSectionHeader("QUOTE INFORMATION", yPosition)
-
-  doc.setTextColor(COLORS.dark)
-  doc.setFontSize(11)
-  doc.setFont("helvetica", "normal")
-
-  const quoteInfo = [
-    ["Quote ID:", quote.id],
-    ["Date:", quote.createdAt.toLocaleDateString()],
-    ["Sales Rep:", quote.salesRep.name],
-    ["Rep Email:", quote.salesRep.email],
-    ["Rep Phone:", quote.salesRep.phone],
-  ]
-
-  quoteInfo.forEach(([label, value]) => {
-    doc.setFont("helvetica", "bold")
-    doc.text(label, 25, yPosition)
-    doc.setFont("helvetica", "normal")
-    doc.text(value, 80, yPosition)
-    yPosition += 8
-  })
-
-  yPosition += 10
 
   // Customer Information Section
-  yPosition = addSectionHeader("CUSTOMER INFORMATION", yPosition)
+  yPos = addSectionHeader("CUSTOMER INFORMATION", yPos)
 
-  const customerInfo = [
-    ["Name:", `${quote.customer.firstName} ${quote.customer.lastName}`],
-    ["Company:", quote.customer.company || "N/A"],
-    ["Email:", quote.customer.email],
-    ["Phone:", quote.customer.phone],
-    ["Address:", quote.customer.address],
-    ["City, State ZIP:", `${quote.customer.city}, ${quote.customer.state} ${quote.customer.zip}`],
-  ]
+  doc.setFontSize(11)
+  doc.setFont("helvetica", "normal")
+  doc.setTextColor(...brandColors.dark)
 
-  customerInfo.forEach(([label, value]) => {
-    doc.setFont("helvetica", "bold")
-    doc.text(label, 25, yPosition)
-    doc.setFont("helvetica", "normal")
-    doc.text(value, 80, yPosition)
-    yPosition += 8
-  })
+  doc.text(`Name: ${quote.customer.firstName} ${quote.customer.lastName}`, 20, yPos)
+  if (quote.customer.company) {
+    yPos += 6
+    doc.text(`Company: ${quote.customer.company}`, 20, yPos)
+  }
+  yPos += 6
+  doc.text(`Phone: ${quote.customer.phone}`, 20, yPos)
+  yPos += 6
+  doc.text(`Email: ${quote.customer.email}`, 20, yPos)
+  yPos += 6
+  doc.text(`Address: ${quote.customer.address}`, 20, yPos)
+  yPos += 6
+  doc.text(`${quote.customer.city}, ${quote.customer.state} ${quote.customer.zip}`, 20, yPos)
 
-  yPosition += 10
+  // Sales Representative Section
+  yPos += 18
+  yPos = addSectionHeader("SALES REPRESENTATIVE", yPos)
 
-  // Product Information Section
-  yPosition = addSectionHeader("PRODUCT DETAILS", yPosition)
+  doc.setFontSize(11)
+  doc.setFont("helvetica", "normal")
+  doc.setTextColor(...brandColors.dark)
 
-  const productInfo = [
-    ["Product:", quote.product.name],
-    ["Type:", quote.product.productType.replace("-", " ").toUpperCase()],
-    ["Description:", quote.product.description],
-    ["Dimensions:", `${quote.dimensions.width}' × ${quote.dimensions.length}' × ${quote.dimensions.wallHeight}'`],
-    ["Square Footage:", `${quote.product.squareFootage} sq ft`],
-    ["Bedrooms:", quote.product.bedrooms.toString()],
-    ["Bathrooms:", quote.product.bathrooms.toString()],
-    ["Base Price:", `$${quote.product.basePrice.toLocaleString()}`],
-  ]
+  doc.text(`Name: ${quote.salesRep.name}`, 20, yPos)
+  yPos += 6
+  doc.text(`Phone: ${quote.salesRep.phone}`, 20, yPos)
+  yPos += 6
+  doc.text(`Email: ${quote.salesRep.email}`, 20, yPos)
 
-  productInfo.forEach(([label, value]) => {
-    doc.setFont("helvetica", "bold")
-    doc.text(label, 25, yPosition)
-    doc.setFont("helvetica", "normal")
-    doc.text(value, 80, yPosition)
-    yPosition += 8
-  })
+  // Product Details Section
+  yPos += 18
+  yPos = addSectionHeader("PRODUCT DETAILS", yPos)
 
-  // Check if we need a new page
-  if (yPosition > pageHeight - 80) {
-    addFooter(1)
-    doc.addPage()
-    yPosition = addHeader()
+  doc.setFontSize(13)
+  doc.setFont("helvetica", "bold")
+  doc.setTextColor(...brandColors.secondary)
+  doc.text(quote.product.name, 20, yPos)
+
+  yPos += 8
+  doc.setFontSize(11)
+  doc.setFont("helvetica", "normal")
+  doc.setTextColor(...brandColors.dark)
+
+  // Product description with proper text wrapping
+  const maxWidth = 170
+  const splitDescription = doc.splitTextToSize(quote.product.description, maxWidth)
+  doc.text(splitDescription, 20, yPos)
+
+  const descriptionLines = Array.isArray(splitDescription) ? splitDescription.length : 1
+  yPos += descriptionLines * 6
+
+  yPos += 4
+  doc.text(
+    `Dimensions: ${quote.dimensions.width}' × ${quote.dimensions.length}' × ${quote.dimensions.wallHeight}'`,
+    20,
+    yPos,
+  )
+  yPos += 6
+  doc.text(`Square Footage: ${quote.product.squareFootage} sq ft`, 20, yPos)
+
+  if (quote.product.bedrooms > 0) {
+    yPos += 6
+    doc.text(`Bedrooms: ${quote.product.bedrooms}`, 20, yPos)
   }
 
-  yPosition += 10
+  if (quote.product.bathrooms > 0) {
+    yPos += 6
+    doc.text(`Bathrooms: ${quote.product.bathrooms}`, 20, yPos)
+  }
 
-  // Options and Upgrades Section
+  // Selected Options Section
   if (quote.options && quote.options.length > 0) {
-    yPosition = addSectionHeader("OPTIONS & UPGRADES", yPosition)
+    yPos += 18
 
-    // Table headers
-    doc.setFillColor(COLORS.background)
-    doc.rect(20, yPosition - 5, pageWidth - 40, 12, "F")
+    if (yPos > 260) {
+      doc.addPage()
+      yPos = 20
+    }
 
-    doc.setTextColor(COLORS.primary)
-    doc.setFontSize(10)
-    doc.setFont("helvetica", "bold")
-    doc.text("Description", 25, yPosition + 2)
-    doc.text("Qty", pageWidth - 100, yPosition + 2)
-    doc.text("Unit Price", pageWidth - 80, yPosition + 2)
-    doc.text("Total", pageWidth - 40, yPosition + 2)
+    yPos = addSectionHeader("SELECTED OPTIONS", yPos)
 
-    yPosition += 15
+    doc.setFontSize(11)
+    doc.setFont("helvetica", "normal")
+    doc.setTextColor(...brandColors.dark)
 
     quote.options.forEach((option) => {
-      // Check if we need a new page
-      if (yPosition > pageHeight - 40) {
-        addFooter(1)
+      if (yPos > 270) {
         doc.addPage()
-        yPosition = addHeader()
+        yPos = 20
       }
 
-      doc.setTextColor(COLORS.dark)
-      doc.setFontSize(9)
-      doc.setFont("helvetica", "normal")
+      const splitOptionName = doc.splitTextToSize(`• ${option.name}`, 130)
+      doc.text(splitOptionName, 25, yPos)
 
-      const quantity = option.quantity || 1
-      const unitPrice = (option.price || 0) / quantity
-
-      doc.text(option.name, 25, yPosition)
-      doc.text(quantity.toString(), pageWidth - 100, yPosition)
-      doc.text(`$${unitPrice.toLocaleString()}`, pageWidth - 80, yPosition)
-      doc.text(`$${(option.price || 0).toLocaleString()}`, pageWidth - 40, yPosition)
-
-      yPosition += 10
-    })
-
-    yPosition += 10
-  }
-
-  // Pricing Summary Section
-  yPosition = addSectionHeader("PRICING SUMMARY", yPosition)
-
-  // Calculate totals
-  const basePrice = quote.product.basePrice
-  const optionsTotal = quote.options?.reduce((sum, option) => sum + (option.price || 0), 0) || 0
-  const subtotal = basePrice + optionsTotal
-  const taxAmount = quote.pricing.taxAmount
-  const deliveryPrice = quote.pricing.deliveryPrice
-  const total = quote.pricing.total
-
-  // Pricing table with branded styling
-  const pricingItems = [
-    ["Base Building Price:", `$${basePrice.toLocaleString()}`],
-    ["Options & Upgrades:", `$${optionsTotal.toLocaleString()}`],
-    ["Subtotal:", `$${subtotal.toLocaleString()}`],
-    ["Tax (" + (quote.pricing.taxRate * 100).toFixed(1) + "%):", `$${taxAmount.toLocaleString()}`],
-    ["Delivery:", `$${deliveryPrice.toLocaleString()}`],
-  ]
-
-  pricingItems.forEach(([label, value]) => {
-    doc.setFont("helvetica", "normal")
-    doc.setTextColor(COLORS.dark)
-    doc.text(label, 25, yPosition)
-    doc.text(value, pageWidth - 60, yPosition)
-    yPosition += 10
-  })
-
-  // Total line with emphasis
-  doc.setFillColor(COLORS.primary)
-  doc.rect(20, yPosition - 5, pageWidth - 40, 15, "F")
-
-  doc.setTextColor(COLORS.light)
-  doc.setFontSize(14)
-  doc.setFont("helvetica", "bold")
-  doc.text("TOTAL:", 25, yPosition + 5)
-  doc.text(`$${total.toLocaleString()}`, pageWidth - 60, yPosition + 5)
-
-  yPosition += 25
-
-  // RTO Information (if applicable)
-  if (quote.rto && quote.rto.enabled) {
-    yPosition = addSectionHeader("RENT-TO-OWN DETAILS", yPosition)
-
-    const rtoInfo = [
-      ["Down Payment:", `$${quote.rto.downPayment.toLocaleString()}`],
-      ["Monthly Payment:", `$${quote.rto.monthlyPayment.toLocaleString()}`],
-      ["Term:", `${quote.rto.term} months`],
-      ["Interest Rate:", `${(quote.rto.interestRate * 100).toFixed(1)}%`],
-      ["Total of Payments:", `$${quote.rto.totalOfPayments.toLocaleString()}`],
-    ]
-
-    rtoInfo.forEach(([label, value]) => {
+      // Price in brand secondary color
+      doc.setTextColor(...brandColors.secondary)
       doc.setFont("helvetica", "bold")
-      doc.setTextColor(COLORS.dark)
-      doc.text(label, 25, yPosition)
+      doc.text(`$${option.price.toLocaleString()}`, 160, yPos)
+
+      // Reset color and font
+      doc.setTextColor(...brandColors.dark)
       doc.setFont("helvetica", "normal")
-      doc.setTextColor(COLORS.secondary)
-      doc.text(value, 120, yPosition)
-      yPosition += 8
+
+      const optionLines = Array.isArray(splitOptionName) ? splitOptionName.length : 1
+      yPos += optionLines * 6
     })
-
-    yPosition += 10
   }
 
-  // Notes Section (if applicable)
-  if (quote.notes) {
-    yPosition = addSectionHeader("ADDITIONAL NOTES", yPosition)
-
-    doc.setTextColor(COLORS.dark)
-    doc.setFontSize(10)
-    doc.setFont("helvetica", "normal")
-
-    const splitNotes = doc.splitTextToSize(quote.notes, pageWidth - 50)
-    doc.text(splitNotes, 25, yPosition)
-    yPosition += splitNotes.length * 6 + 10
+  // Pricing Section
+  const pricingSectionHeight = 80
+  if (yPos + pricingSectionHeight > 270) {
+    doc.addPage()
+    yPos = 20
+  } else {
+    yPos += 18
   }
 
-  // Terms and Conditions
-  yPosition += 10
-  yPosition = addSectionHeader("TERMS & CONDITIONS", yPosition)
+  yPos = addSectionHeader("PRICING BREAKDOWN", yPos)
 
-  doc.setTextColor(COLORS.dark)
-  doc.setFontSize(9)
+  // Pricing table with brand colors
+  const tableStartY = yPos
+  doc.setFillColor(...brandColors.lightBackground)
+  doc.rect(15, tableStartY - 2, 180, 8, "F")
+
+  doc.setFontSize(11)
+  doc.setFont("helvetica", "bold")
+  doc.setTextColor(...brandColors.primary)
+  doc.text("Item", 20, tableStartY + 3)
+  doc.text("Amount", 165, tableStartY + 3)
+
+  yPos = tableStartY + 12
+  doc.setFontSize(11)
   doc.setFont("helvetica", "normal")
+  doc.setTextColor(...brandColors.dark)
 
-  const terms = [
-    "• This quote is valid for 30 days from the date issued.",
-    "• Prices are subject to change based on material costs and availability.",
-    "• A 50% deposit is required to begin production.",
-    "• Delivery and setup fees may apply based on location.",
-    "• All work performed according to local building codes and regulations.",
-    "• Customer is responsible for obtaining necessary permits.",
-    "• Wolf Valley Buildings reserves the right to modify specifications as needed.",
-  ]
+  // Base price
+  doc.text("Base Building Price:", 20, yPos)
+  doc.setTextColor(...brandColors.secondary)
+  doc.text(`$${quote.product.basePrice.toLocaleString()}`, 165, yPos)
+  doc.setTextColor(...brandColors.dark)
 
-  terms.forEach((term) => {
-    if (yPosition > pageHeight - 30) {
-      addFooter(1)
+  // Options
+  if (quote.options && quote.options.length > 0) {
+    yPos += 7
+    const optionsTotal = quote.options.reduce((sum, opt) => sum + opt.price, 0)
+    doc.text("Options & Upgrades:", 20, yPos)
+    doc.setTextColor(...brandColors.secondary)
+    doc.text(`$${optionsTotal.toLocaleString()}`, 165, yPos)
+    doc.setTextColor(...brandColors.dark)
+  }
+
+  // Delivery
+  if (quote.pricing.deliveryPrice > 0) {
+    yPos += 7
+    doc.text("Delivery:", 20, yPos)
+    doc.setTextColor(...brandColors.secondary)
+    doc.text(`$${quote.pricing.deliveryPrice.toLocaleString()}`, 165, yPos)
+    doc.setTextColor(...brandColors.dark)
+  }
+
+  // Tax
+  if (quote.pricing.taxAmount > 0) {
+    yPos += 7
+    doc.text(`Tax (${(quote.pricing.taxRate * 100).toFixed(1)}%):`, 20, yPos)
+    doc.setTextColor(...brandColors.secondary)
+    doc.text(`$${quote.pricing.taxAmount.toLocaleString()}`, 165, yPos)
+    doc.setTextColor(...brandColors.dark)
+  }
+
+  // Total with brand styling
+  yPos += 12
+  doc.setFillColor(...brandColors.primary)
+  doc.rect(15, yPos - 4, 180, 12, "F")
+
+  doc.setTextColor(...brandColors.white)
+  doc.setFont("helvetica", "bold")
+  doc.setFontSize(14)
+  doc.text("TOTAL:", 20, yPos + 3)
+  doc.text(`$${quote.pricing.total.toLocaleString()}`, 165, yPos + 3)
+
+  // Wolf Valley Financing Section
+  const financingSectionHeight = 90
+  if (yPos + financingSectionHeight > 270) {
+    doc.addPage()
+    yPos = 20
+  } else {
+    yPos += 20
+  }
+
+  yPos = addSectionHeader("WOLF VALLEY BUILDINGS FINANCING", yPos)
+
+  doc.setFontSize(12)
+  doc.setFont("helvetica", "bold")
+  doc.setTextColor(...brandColors.secondary)
+  doc.text("20% Promotional Discount Applied!", 20, yPos)
+
+  const discountedPrice = quote.pricing.total * 0.8
+  const savings = quote.pricing.total - discountedPrice
+
+  yPos += 8
+  doc.setFontSize(11)
+  doc.setFont("helvetica", "normal")
+  doc.setTextColor(...brandColors.dark)
+  doc.text(`You save $${savings.toLocaleString()} with our current promotion.`, 20, yPos)
+  yPos += 6
+  doc.setFont("helvetica", "bold")
+  doc.setTextColor(...brandColors.secondary)
+  doc.text(`Discounted price: $${discountedPrice.toLocaleString()}`, 20, yPos)
+
+  yPos += 10
+  doc.setFont("helvetica", "normal")
+  doc.setTextColor(...brandColors.dark)
+  const financingText = "No credit check required. Flexible payment plan with 90 Days Same as Cash."
+  const splitFinancingText = doc.splitTextToSize(financingText, maxWidth)
+  doc.text(splitFinancingText, 20, yPos)
+
+  const financingTextLines = Array.isArray(splitFinancingText) ? splitFinancingText.length : 1
+  yPos += financingTextLines * 6 + 6
+
+  // Financing options with brand styling
+  const financing24Mo = Math.round(discountedPrice / 17)
+  const financing36Mo = Math.round(discountedPrice / 21.6)
+  const financing48Mo = Math.round(discountedPrice / 24)
+  const financing60Mo = Math.round(discountedPrice / 26.99)
+
+  doc.setFont("helvetica", "bold")
+  doc.setTextColor(...brandColors.primary)
+  doc.text(`24 Months: $${financing24Mo.toLocaleString()}/month + tax`, 20, yPos)
+  yPos += 6
+  doc.text(`36 Months: $${financing36Mo.toLocaleString()}/month + tax`, 20, yPos)
+  yPos += 6
+  doc.text(`48 Months: $${financing48Mo.toLocaleString()}/month + tax`, 20, yPos)
+  yPos += 6
+  doc.text(`60 Months: $${financing60Mo.toLocaleString()}/month + tax`, 20, yPos)
+
+  // Additional Notes Section
+  if (quote.notes) {
+    const splitNotes = doc.splitTextToSize(quote.notes, maxWidth)
+    const notesLines = Array.isArray(splitNotes) ? splitNotes.length : 1
+    const notesHeight = 25 + notesLines * 6
+
+    if (yPos + notesHeight > 270) {
       doc.addPage()
-      yPosition = addHeader()
+      yPos = 20
+    } else {
+      yPos += 18
     }
-    doc.text(term, 25, yPosition)
-    yPosition += 8
-  })
 
-  // Add footer to final page
-  addFooter(1)
+    yPos = addSectionHeader("ADDITIONAL NOTES", yPos)
 
-  // Save the PDF
-  const fileName = `Wolf_Valley_Quote_${quote.id}_${quote.customer.lastName}.pdf`
-  doc.save(fileName)
+    doc.setFontSize(11)
+    doc.setFont("helvetica", "normal")
+    doc.setTextColor(...brandColors.dark)
+    doc.text(splitNotes, 20, yPos)
+  }
+
+  // Footer with brand styling
+  const pageCount = doc.getNumberOfPages()
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i)
+
+    // Footer background
+    doc.setFillColor(...brandColors.lightBackground)
+    doc.rect(0, 280, 210, 17, "F")
+
+    doc.setTextColor(...brandColors.primary)
+    doc.setFontSize(9)
+    doc.setFont("helvetica", "bold")
+    doc.text("Wolf Valley Buildings - Custom Building Solutions", 20, 287)
+
+    doc.setTextColor(...brandColors.dark)
+    doc.setFont("helvetica", "normal")
+    doc.text(`Page ${i} of ${pageCount}`, 170, 287)
+    doc.text(`Quote valid for a week from ${quote.createdAt.toLocaleDateString()}`, 20, 292)
+  }
+
+  // Save with branded filename
+  doc.save(`Wolf-Valley-Quote-${quote.id}.pdf`)
 }
