@@ -229,7 +229,7 @@ export function generateQuotePDF(quote: Quote) {
   // Tax
   if (quote.pricing.taxAmount > 0) {
     yPos += 7
-    doc.text(`Tax (${(quote.pricing.taxRate * 100).toFixed(1)}%):`, 20, yPos)
+    doc.text(`Tax (${(quote.pricing.taxRate).toFixed(2)}%):`, 20, yPos)
     doc.setTextColor(...brandColors.secondary)
     doc.text(`$${quote.pricing.taxAmount.toLocaleString()}`, 165, yPos)
     doc.setTextColor(...brandColors.dark)
@@ -339,7 +339,7 @@ export function generateQuotePDF(quote: Quote) {
     doc.setTextColor(...brandColors.dark)
     doc.setFont("helvetica", "normal")
     doc.text(`Page ${i} of ${pageCount}`, 170, 287)
-    doc.text(`Quote valid for 30 days from ${quote.createdAt.toLocaleDateString()}`, 20, 292)
+    doc.text(`Quote valid for a week from ${quote.createdAt.toLocaleDateString()}`, 20, 292)
   }
 
   // Save with branded filename
