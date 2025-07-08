@@ -229,7 +229,7 @@ export function generateQuotePDF(quote: Quote) {
   // Tax
   if (quote.pricing.taxAmount > 0) {
     yPos += 7
-    doc.text(`Tax (${(quote.pricing.taxRate * 100).toFixed(1)}%):`, 20, yPos)
+    doc.text(`Tax (${(quote.pricing.taxRate).toFixed(2)}%):`, 20, yPos)
     doc.setTextColor(...brandColors.secondary)
     doc.text(`$${quote.pricing.taxAmount.toLocaleString()}`, 165, yPos)
     doc.setTextColor(...brandColors.dark)
