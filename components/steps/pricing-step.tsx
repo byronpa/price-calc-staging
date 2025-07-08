@@ -108,15 +108,49 @@ export function PricingStep() {
     return (deliveryDistance - 150) * 20 // $20 per mile over 150 miles
   }
 
-  // Calculate discount amount
+  // Calculate discount amount - only apply to base product price
   const calculateDiscountAmount = () => {
-    const subtotal = calculateBasePrice()
-    return Math.round(subtotal * (discountPercent / 100))
+    if (!state.product) return 0
+
+    let basePrice = state.product.basePrice || 0
+
+    // Apply dimension multiplier if dimensions are customized
+    if (state.dimensions && state.product.baseDimensions) {
+      const baseSqFt = state.product.baseDimensions.width * state.product.baseDimensions.length
+      const currentSqFt =
+        (state.dimensions.width || state.product.baseDimensions.width) *
+        (state.dimensions.length || state.product.baseDimensions.length)
+      const sizeMultiplier = baseSqFt > 0 ? currentSqFt / baseSqFt : 1
+      basePrice = Math.round(basePrice * sizeMultiplier)
+    }
+
+    // Only apply discount to base building price, not options
+    return Math.round(basePrice * (discountPercent / 100))
   }
 
-  // Calculate subtotal (after discount, before delivery and tax)
+  // Calculate subtotal (base price with discount + options)
   const calculateSubtotal = () => {
-    return calculateBasePrice() - calculateDiscountAmount()
+    if (!state.product) return 0
+
+    let basePrice = state.product.basePrice || 0
+
+    // Apply dimension multiplier if dimensions are customized
+    if (state.dimensions && state.product.baseDimensions) {
+      const baseSqFt = state.product.baseDimensions.width * state.product.baseDimensions.length
+      const currentSqFt =
+        (state.dimensions.width || state.product.baseDimensions.width) *
+        (state.dimensions.length || state.product.baseDimensions.length)
+      const sizeMultiplier = baseSqFt > 0 ? currentSqFt / baseSqFt : 1
+      basePrice = Math.round(basePrice * sizeMultiplier)
+    }
+
+    // Apply discount only to base price
+    const discountedBasePrice = basePrice - calculateDiscountAmount()
+
+    // Add options at full price (no discount on options)
+    const optionsTotal = state.options?.reduce((sum, option) => sum + (option.price || 0), 0) || 0
+
+    return discountedBasePrice + optionsTotal
   }
 
   // Calculate tax amount
@@ -255,8 +289,8 @@ export function PricingStep() {
           {state.options && state.options.length > 0 && (
             <div className="space-y-2">
               <div className="stellar-subheading text-wv-navy">Options & Upgrades:</div>
-              {state.options.map((option, index) => (
-                <div key={`option-${option.id}-${index}`} className="flex justify-between items-center pl-4">
+              {state.options.map((option) => (
+                <div key={option.id} className="flex justify-between items-center pl-4">
                   <span className="stellar-body text-sm">{option.name}</span>
                   <span className="stellar-body text-sm">${(option.price || 0).toLocaleString()}</span>
                 </div>
@@ -348,12 +382,34 @@ export function PricingStep() {
           {/* Totals */}
           <div className="space-y-2">
             <div className="flex justify-between">
-              <span className="stellar-body">Base Price:</span>
-              <span className="stellar-subheading">${calculateBasePrice().toLocaleString()}</span>
+              <span className="stellar-body">Base Building Price:</span>
+              <span className="stellar-subheading">
+                ${(() => {
+                  if (!state.product) return 0
+                  let basePrice = state.product.basePrice || 0
+                  if (state.dimensions && state.product.baseDimensions) {
+                    const baseSqFt = state.product.baseDimensions.width * state.product.baseDimensions.length
+                    const currentSqFt =
+                      (state.dimensions.width || state.product.baseDimensions.width) *
+                      (state.dimensions.length || state.product.baseDimensions.length)
+                    const sizeMultiplier = baseSqFt > 0 ? currentSqFt / baseSqFt : 1
+                    basePrice = Math.round(basePrice * sizeMultiplier)
+                  }
+                  return basePrice.toLocaleString()
+                })()}
+              </span>
             </div>
+            {state.options && state.options.length > 0 && (
+              <div className="flex justify-between">
+                <span className="stellar-body">Options & Upgrades:</span>
+                <span className="stellar-subheading">
+                  ${(state.options?.reduce((sum, option) => sum + (option.price || 0), 0) || 0).toLocaleString()}
+                </span>
+              </div>
+            )}
             {discountPercent > 0 && (
               <div className="flex justify-between text-green-600">
-                <span className="stellar-body">Discount:</span>
+                <span className="stellar-body">Discount ({discountPercent}% on base price only):</span>
                 <span className="stellar-subheading">-${calculateDiscountAmount().toLocaleString()}</span>
               </div>
             )}
