@@ -112,7 +112,32 @@ export function OptionsStep() {
     "countertop-formica",
     "countertop-granite",
     "countertop-butcher-block",
-    "vanity-top",
+    "vanity-top-formica",
+    "vanity-top-granite",
+
+    // Kitchen and bathroom cabinets (linear foot based)
+    "kitchen-hickory-base-economy",
+    "kitchen-hickory-wall-economy",
+    "kitchen-oak-base-economy",
+    "kitchen-oak-wall-economy",
+    "kitchen-oak-raised-base-clear",
+    "kitchen-oak-raised-wall-clear",
+    "kitchen-oak-shaker-base-clear",
+    "kitchen-oak-shaker-wall-clear",
+    "kitchen-oak-raised-base-stained",
+    "kitchen-oak-raised-wall-stained",
+    "kitchen-oak-shaker-base-stained",
+    "kitchen-oak-shaker-wall-stained",
+    "kitchen-paint-raised-base",
+    "kitchen-paint-raised-wall",
+    "kitchen-paint-shaker-base",
+    "kitchen-paint-shaker-wall",
+    "vanity-oak-clear-base",
+    "vanity-oak-stained-base",
+    "vanity-paint-grade-base",
+    "vanity-oak-shaker-clear",
+    "vanity-oak-shaker-stained",
+    "vanity-paint-shaker",
 
     // Shed calculated options
     "pressure-treated-plywood",
@@ -242,7 +267,7 @@ export function OptionsStep() {
         : undefined
 
     // For calculated options (sqft, linft), don't multiply by quantity
-    const effectiveQuantity = calculatedOptions.includes(option.id) ? 1 : quantity
+    const effectiveQuantity = calculatedOptions.includes(option.id) ? quantity : quantity
 
     // Use the appropriate calculation function based on product type
     switch (state.product?.productType) {
@@ -268,7 +293,11 @@ export function OptionsStep() {
   // Handle option selection
   const handleOptionToggle = (option: QuoteOption, checked: CheckedState) => {
     const isSelected = checked === true
-    const quantity = supportsQuantityInput(option.id) ? optionQuantities[option.id] || 1 : 1
+    const quantity = supportsQuantityInput(option.id)
+      ? optionQuantities[option.id] || 1
+      : calculatedOptions.includes(option.id)
+        ? getDefaultQuantity(option.id)
+        : 1
     const calculatedPrice = calculateOptionPrice(option, quantity)
 
     const updatedOption = {
@@ -409,13 +438,13 @@ export function OptionsStep() {
       flooring: "Flooring (Per Sq Ft)",
       "flooring-packages": "Flooring Packages",
       "kitchen-cabinets": "Kitchen Cabinets (Per Lin Ft)",
-      "kitchen-countertops": "Kitchen Countertops (Per Sq Ft)",
+      "kitchen-countertops": "Kitchen Countertops (Per Lin Ft of Base Cabinets)",
       "kitchen-packages": "Kitchen Packages",
       "wall-finish": "Wall Finishes (Per Sq Ft)",
       ceiling: "Ceiling Finishes (Per Sq Ft)",
       electrical: "Electrical",
       hvac: "HVAC",
-      plumbing: "Plumbing",
+      plumbing: "Plumbing & Vanities (Per Lin Ft of Base Cabinets)",
       bathroom: "Bathroom Packages",
       utilities: "Utilities",
       "windows-doors": "Windows & Doors",
@@ -492,8 +521,10 @@ export function OptionsStep() {
                   {options.map((option) => {
                     const isSelected = isOptionSelected(option.id)
                     const quantity = supportsQuantityInput(option.id)
-                      ? optionQuantities[option.id] || getDefaultQuantity(option.id)
-                      : 1
+                      ? optionQuantities[option.id] || 1
+                      : calculatedOptions.includes(option.id)
+                        ? getDefaultQuantity(option.id)
+                        : 1
                     const calculatedPrice = calculateOptionPrice(option, quantity)
 
                     return (
@@ -550,7 +581,7 @@ export function OptionsStep() {
                                 return `Calculated: ${sqft} sq ft × $${originalOption.unitPrice} = $${calculatedPrice.toLocaleString()}`
                               }
                               if (originalOption?.calculatedBy === "linft") {
-                                const linft = originalOption.defaultQuantity || 1
+                                const linft = quantity
                                 return `Calculated: ${linft} lin ft × $${originalOption.unitPrice} = $${calculatedPrice.toLocaleString()}`
                               }
                               return null

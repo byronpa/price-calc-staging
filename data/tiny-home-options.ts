@@ -255,7 +255,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     calculatedBy: "sqft",
   },
 
-  // Plumbing
+  // Plumbing - Vanity Cabinets (Linear Foot Based)
   {
     id: "vanity-oak-clear-base",
     name: "White Oak Raised Panel, Clear Coated, Base Vanity",
@@ -274,6 +274,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "plumbing",
     description: "White oak raised panel base vanity stained",
     calculatedBy: "linft",
+    defaultQuantity: 2.5,
   },
   {
     id: "vanity-paint-grade-base",
@@ -283,6 +284,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "plumbing",
     description: "Paint grade raised panel base vanity painted",
     calculatedBy: "linft",
+    defaultQuantity: 2.5,
   },
   {
     id: "vanity-oak-shaker-clear",
@@ -292,6 +294,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "plumbing",
     description: "White oak shaker base vanity with clear coat",
     calculatedBy: "linft",
+    defaultQuantity: 2.5,
   },
   {
     id: "vanity-oak-shaker-stained",
@@ -301,6 +304,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "plumbing",
     description: "White oak shaker base vanity stained",
     calculatedBy: "linft",
+    defaultQuantity: 2.5,
   },
   {
     id: "vanity-paint-shaker",
@@ -310,16 +314,28 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "plumbing",
     description: "Paint grade shaker base vanity painted",
     calculatedBy: "linft",
+    defaultQuantity: 2.5,
+  },
+  // Vanity Countertops (Based on Linear Feet of Base Vanity Cabinets)
+  {
+    id: "vanity-top-formica",
+    name: "Formica Vanity Top",
+    unitPrice: 30,
+    unit: "lin ft",
+    category: "plumbing",
+    description: "Formica vanity countertop per linear foot of base cabinets",
+    calculatedBy: "linft",
+    defaultQuantity: 2.5,
   },
   {
-    id: "vanity-top",
-    name: "Vanity Top",
-    unitPrice: 30,
-    unit: "sq ft",
+    id: "vanity-top-granite",
+    name: "Granite Vanity Top",
+    unitPrice: 85,
+    unit: "lin ft",
     category: "plumbing",
-    description: "Standard vanity countertop",
-    calculatedBy: "sqft",
-    defaultQuantity: 5,
+    description: "Granite vanity countertop per linear foot of base cabinets",
+    calculatedBy: "linft",
+    defaultQuantity: 2.5,
   },
   {
     id: "toilet-standard",
@@ -628,6 +644,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "kitchen-cabinets",
     description: "Economy hickory base kitchen cabinets",
     calculatedBy: "linft",
+    defaultQuantity: 11.4,
   },
   {
     id: "kitchen-hickory-wall-economy",
@@ -637,6 +654,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "kitchen-cabinets",
     description: "Economy hickory wall kitchen cabinets",
     calculatedBy: "linft",
+    defaultQuantity: 13.9,
   },
   {
     id: "kitchen-oak-base-economy",
@@ -646,6 +664,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "kitchen-cabinets",
     description: "Economy oak base kitchen cabinets",
     calculatedBy: "linft",
+    defaultQuantity: 11.4,
   },
   {
     id: "kitchen-oak-wall-economy",
@@ -655,6 +674,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "kitchen-cabinets",
     description: "Economy oak wall kitchen cabinets",
     calculatedBy: "linft",
+    defaultQuantity: 13.9,
   },
   {
     id: "kitchen-oak-raised-base-clear",
@@ -684,6 +704,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "kitchen-cabinets",
     description: "White oak shaker base cabinets with clear coat",
     calculatedBy: "linft",
+    defaultQuantity: 11.4,
   },
   {
     id: "kitchen-oak-shaker-wall-clear",
@@ -693,6 +714,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "kitchen-cabinets",
     description: "White oak shaker upper cabinets with clear coat",
     calculatedBy: "linft",
+    defaultQuantity: 13.9,
   },
   {
     id: "kitchen-oak-raised-base-stained",
@@ -702,6 +724,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "kitchen-cabinets",
     description: "White oak raised panel base cabinets stained",
     calculatedBy: "linft",
+    defaultQuantity: 11.4,
   },
   {
     id: "kitchen-oak-raised-wall-stained",
@@ -711,6 +734,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "kitchen-cabinets",
     description: "White oak raised panel upper cabinets stained",
     calculatedBy: "linft",
+    defaultQuantity: 13.9,
   },
   {
     id: "kitchen-oak-shaker-base-stained",
@@ -720,6 +744,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "kitchen-cabinets",
     description: "White oak shaker base cabinets stained",
     calculatedBy: "linft",
+    defaultQuantity: 11.4,
   },
   {
     id: "kitchen-oak-shaker-wall-stained",
@@ -729,6 +754,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "kitchen-cabinets",
     description: "White oak shaker upper cabinets stained",
     calculatedBy: "linft",
+    defaultQuantity: 13.9,
   },
   {
     id: "kitchen-paint-raised-base",
@@ -738,6 +764,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "kitchen-cabinets",
     description: "Paint grade raised panel base cabinets painted",
     calculatedBy: "linft",
+    defaultQuantity: 11.4,
   },
   {
     id: "kitchen-paint-raised-wall",
@@ -747,6 +774,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "kitchen-cabinets",
     description: "Paint grade raised panel upper cabinets painted",
     calculatedBy: "linft",
+    defaultQuantity: 13.9,
   },
   {
     id: "kitchen-paint-shaker-base",
@@ -756,6 +784,7 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "kitchen-cabinets",
     description: "Paint grade shaker base cabinets painted",
     calculatedBy: "linft",
+    defaultQuantity: 11.4,
   },
   {
     id: "kitchen-paint-shaker-wall",
@@ -765,34 +794,39 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     category: "kitchen-cabinets",
     description: "Paint grade shaker upper cabinets painted",
     calculatedBy: "linft",
+    defaultQuantity: 13.9,
   },
+
+  // Kitchen Countertops (Based on Linear Feet of Base Kitchen Cabinets)
   {
     id: "countertop-formica",
-    name: "Formica Countertop",
+    name: "Formica Kitchen Countertop",
     unitPrice: 30,
-    unit: "sq ft",
+    unit: "lin ft",
     category: "kitchen-countertops",
-    description: "Formica laminate countertop",
-    calculatedBy: "sqft",
-    defaultQuantity: 22.8,
+    description: "Formica laminate countertop per linear foot of base cabinets",
+    calculatedBy: "linft",
+    defaultQuantity: 11.4,
   },
   {
     id: "countertop-granite",
-    name: "Granite Level One 3cm Countertop",
+    name: "Granite Level One 3cm Kitchen Countertop",
     unitPrice: 85,
-    unit: "sq ft",
+    unit: "lin ft",
     category: "kitchen-countertops",
-    description: "Granite countertop with on-site installation",
-    calculatedBy: "sqft",
+    description: "Granite countertop per linear foot of base cabinets",
+    calculatedBy: "linft",
+    defaultQuantity: 11.4,
   },
   {
     id: "countertop-butcher-block",
-    name: "Butcher Block Countertop",
+    name: "Butcher Block Kitchen Countertop",
     unitPrice: 50,
-    unit: "sq ft",
+    unit: "lin ft",
     category: "kitchen-countertops",
-    description: "Butcher block wood countertop",
-    calculatedBy: "sqft",
+    description: "Butcher block wood countertop per linear foot of base cabinets",
+    calculatedBy: "linft",
+    defaultQuantity: 11.4,
   },
 
   // Kitchen Packages - Fixed Price
