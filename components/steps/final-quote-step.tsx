@@ -18,6 +18,7 @@ export function FinalQuoteStep() {
   const [isSubmittingToHubSpot, setIsSubmittingToHubSpot] = useState(false)
   const [hubSpotSubmitted, setHubSpotSubmitted] = useState(false)
   const [hubSpotResult, setHubSpotResult] = useState<any>(null)
+  const [isSendingEmail, setIsSendingEmail] = useState(false)
 
   const handleNotesChange = (value: string) => {
     setNotes(value)
@@ -136,38 +137,99 @@ export function FinalQuoteStep() {
     }
   }
 
-  const handleEmailQuote = () => {
-    // For email functionality, you would need:
-    // 1. Email service integration (like SendGrid, AWS SES, or Nodemailer)
-    // 2. API endpoint to handle email sending
-    // 3. Email template for the quote
-    // 4. Customer's email address (already have this)
-
-    const emailData = {
-      to: state.customer.email,
-      subject: `Quote from Wolf Valley Buildings - ${state.product?.name}`,
-      customerName: `${state.customer.firstName} ${state.customer.lastName}`,
-      quoteTotal: state.pricing?.total || 0,
-      salesRep: state.salesRep.name,
-      // Would also include PDF attachment
+  const handleEmailQuote = async () => {
+    if (!state.customer.email) {
+      alert("❌ Error: Customer email is not available.")
+      return
     }
 
-    // Example of what the API call would look like:
-    // await fetch('/api/send-quote-email', {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify(emailData)
-    // })
+    setIsSendingEmail(true)
 
-    alert(
-      `Email would be sent to: ${state.customer.email}
+    try {
+      const formatCurrency = (amount: number) => {
+        return new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: "USD",
+        }).format(amount)
+      }
 
-To implement email functionality, you need:
-1. Email service (SendGrid/AWS SES)
-2. API endpoint (/api/send-quote-email)
-3. Email template
-4. PDF attachment generation`,
-    )
+      // Create simple email content with just total and contact info
+      const emailHtml = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <div style="background-color: #2A2869; color: white; padding: 20px; text-align: center;">
+            <h1 style="margin: 0;">Wolf Valley Buildings</h1>
+            <p style="margin: 5px 0 0 0;">Custom Building Solutions</p>
+          </div>
+          
+          <div style="padding: 30px 20px;">
+            <h2 style="color: #2A2869;">Hello ${state.customer.firstName},</h2>
+            
+            <p>Thank you for your interest in Wolf Valley Buildings. We're excited to provide you with a quote for your custom building project.</p>
+            
+            <div style="background-color: #f8f8f8; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <h3 style="color: #2A2869; margin-top: 0;">Quote Summary</h3>
+              <p><strong>Product:</strong> ${state.product?.name}</p>
+              <p><strong>Dimensions:</strong> ${state.dimensions?.width || state.product?.baseDimensions.width}' × ${state.dimensions?.length || state.product?.baseDimensions.length}' × ${state.dimensions?.wallHeight || state.product?.baseDimensions.height}'</p>
+              <div style="border-top: 2px solid #2A2869; padding-top: 15px; margin-top: 15px;">
+                <p style="font-size: 18px; font-weight: bold; color: #D4524F; margin: 0;">
+                  <strong>Total Price: ${formatCurrency(state.pricing?.total || 0)}</strong>
+                </p>
+              </div>
+            </div>
+            
+            <p>This quote is valid for one week from today. If you have any questions or would like to move forward with your project, please don't hesitate to contact me.</p>
+            
+            <div style="background-color: #D4524F; padding: 15px; border-radius: 8px; margin: 20px 0;">
+              <h4 style="margin-top: 0; color: #2A2869;">Your Sales Representative</h4>
+              <p style="margin: 5px 0;"><strong>${state.salesRep.name}</strong></p>
+              <p style="margin: 5px 0;">📞 ${state.salesRep.phone}</p>
+              <p style="margin: 5px 0;">✉️ ${state.salesRep.email}</p>
+            </div>
+            
+            <p>We look forward to helping you build your dream structure!</p>
+            
+            <p style="margin-top: 30px;">
+              Best regards,<br>
+              <strong>The Wolf Valley Buildings Team</strong>
+            </p>
+          </div>
+          
+          <div style="background-color: #f8f8f8; padding: 15px; text-align: center; font-size: 12px; color: #666;">
+            <p>Wolf Valley Buildings | Custom Building Solutions</p>
+            <p>This quote is valid for 7 days from the date of issue.</p>
+          </div>
+        </div>
+      `
+
+      const response = await fetch("/api/send-quote-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          to: state.customer.email,
+          subject: `Your Wolf Valley Buildings Quote - ${state.product?.name}`,
+          html: emailHtml,
+        }),
+      })
+
+      if (!response.ok) {
+        const { error } = await response.json()
+        throw new Error(error || "Failed to send email.")
+      }
+
+      // Success popup alert
+      alert(
+        `✅ Email Sent Successfully!\n\nQuote has been sent to: ${state.customer.email}\n\nThe customer will receive:\n• Product: ${state.product?.name}\n• Total: ${formatCurrency(state.pricing?.total || 0)}\n• Sales Rep Contact: ${state.salesRep.name}`,
+      )
+    } catch (error: any) {
+      console.error("Error emailing quote:", error)
+
+      // Error popup alert
+      alert(
+        `❌ Email Failed to Send\n\nError: ${error.message}\n\nPlease check:\n• SendGrid API key is valid\n• From email is verified in SendGrid\n• Customer email: ${state.customer.email}\n\nTry again or contact support.`,
+      )
+    } finally {
+      setIsSendingEmail(false)
+    }
   }
 
   const handleStartNewQuote = () => {
@@ -460,9 +522,14 @@ To implement email functionality, you need:
           <Download className="w-4 h-4 mr-2" />
           {isGeneratingPDF ? "Generating..." : "Download PDF"}
         </Button>
-        <Button onClick={handleEmailQuote} variant="outline" className="stellar-button-outline bg-transparent">
-          <Mail className="w-4 h-4 mr-2" />
-          Email Quote
+        <Button
+          onClick={handleEmailQuote}
+          disabled={isSendingEmail}
+          variant="outline"
+          className="stellar-button-outline bg-transparent"
+        >
+          {isSendingEmail ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Mail className="w-4 h-4 mr-2" />}
+          {isSendingEmail ? "Sending..." : "Email Quote"}
         </Button>
         <Button onClick={handleStartNewQuote} variant="outline" className="stellar-button-outline bg-transparent">
           <FileText className="w-4 h-4 mr-2" />
