@@ -149,7 +149,7 @@ export function VerificationForm() {
         <CardHeader className="text-center">
           <div className="mx-auto mb-4">
             <Image
-              src="/wolf-valley-logo-horizontal.png"
+              src="/wolf-valley-logo.png"
               alt="Wolf Valley Buildings"
               width={200}
               height={60}
@@ -167,7 +167,7 @@ export function VerificationForm() {
               {code.map((digit, index) => (
                 <Input
                   key={index}
-                  ref={(el) => (inputRefs.current[index] = el)}
+                  ref={(el) => { inputRefs.current[index] = el }}
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]"
