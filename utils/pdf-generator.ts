@@ -21,7 +21,7 @@ export function generateQuotePDF(quote: Quote) {
 
   // Add logo (if available in production, for now we'll use text-based branding)
   try {
-    doc.addImage('/wolf-valley-logo-horizontal.png', 'PNG', 15, 8, 60, 20)
+    doc.addImage("/wolf-valley-logo-horizontal.png", "PNG", 15, 8, 60, 20)
   } catch (error) {
     // Fallback to text-based logo
     doc.setTextColor(...brandColors.white)
@@ -226,10 +226,19 @@ export function generateQuotePDF(quote: Quote) {
     doc.setTextColor(...brandColors.dark)
   }
 
+  // Onsite Fee
+  if ((quote.pricing.onsiteFee || 0) > 0) {
+    yPos += 7
+    doc.text(`Onsite Fee (${quote.pricing.onsiteFeePercent}% - Non-Taxable):`, 20, yPos)
+    doc.setTextColor(...brandColors.secondary)
+    doc.text(`$${(quote.pricing.onsiteFee || 0).toLocaleString()}`, 165, yPos)
+    doc.setTextColor(...brandColors.dark)
+  }
+
   // Tax
   if (quote.pricing.taxAmount > 0) {
     yPos += 7
-    doc.text(`Tax (${(quote.pricing.taxRate).toFixed(2)}%):`, 20, yPos)
+    doc.text(`Tax (${(quote.pricing.taxRate).toFixed(2)}% on taxable items):`, 20, yPos)
     doc.setTextColor(...brandColors.secondary)
     doc.text(`$${quote.pricing.taxAmount.toLocaleString()}`, 165, yPos)
     doc.setTextColor(...brandColors.dark)

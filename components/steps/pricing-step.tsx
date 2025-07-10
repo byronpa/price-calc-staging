@@ -8,8 +8,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Calculator, Truck, Home, CreditCard, AlertCircle } from "lucide-react"
+import { Calculator, Truck, Home, CreditCard, AlertCircle, Wrench } from "lucide-react"
 
 // Tax rates by state
 const TAX_RATES: Record<string, number> = {
@@ -32,6 +33,8 @@ export function PricingStep() {
   const [downPayment, setDownPayment] = useState(0)
   const [deliveryDistance, setDeliveryDistance] = useState(0)
   const [taxRate, setTaxRate] = useState(0)
+  const [includeOnsiteFee, setIncludeOnsiteFee] = useState(false)
+  const [onsiteFeePercent, setOnsiteFeePercent] = useState(10)
 
   // Get tax rate for customer's state
   const getTaxRate = () => {
@@ -108,6 +111,13 @@ export function PricingStep() {
     return (deliveryDistance - 150) * 20 // $20 per mile over 150 miles
   }
 
+  // Calculate onsite fee (percentage of base building + options price)
+  const calculateOnsiteFee = () => {
+    if (!includeOnsiteFee) return 0
+    const basePrice = calculateBasePrice()
+    return Math.round(basePrice * (onsiteFeePercent / 100))
+  }
+
   // Calculate discount amount - only apply to base product price
   const calculateDiscountAmount = () => {
     if (!state.product) return 0
@@ -153,20 +163,19 @@ export function PricingStep() {
     return discountedBasePrice + optionsTotal
   }
 
-  // Calculate tax amount
+  // Calculate tax amount - ONLY on taxable items (excludes delivery and onsite fee)
   const calculateTaxAmount = () => {
-    const subtotal = calculateSubtotal()
-    const delivery = calculateDeliveryPrice()
-    const taxableAmount = subtotal + delivery
+    const taxableAmount = calculateSubtotal() // Only base building + options are taxable
     return Math.round(taxableAmount * (taxRate / 100))
   }
 
   // Calculate total
   const calculateTotal = () => {
     const subtotal = calculateSubtotal()
-    const delivery = calculateDeliveryPrice()
-    const tax = calculateTaxAmount()
-    return subtotal + delivery + tax - downPayment
+    const delivery = calculateDeliveryPrice() // Non-taxable
+    const onsiteFee = calculateOnsiteFee() // Non-taxable
+    const tax = calculateTaxAmount() // Only on taxable items
+    return subtotal + delivery + onsiteFee + tax - downPayment
   }
 
   // Calculate monthly payment for rent-to-own
@@ -211,6 +220,8 @@ export function PricingStep() {
         discount: discountPercent,
         discountAmount: calculateDiscountAmount(),
         deliveryPrice: calculateDeliveryPrice(),
+        onsiteFee: calculateOnsiteFee(),
+        onsiteFeePercent: includeOnsiteFee ? onsiteFeePercent : 0,
         taxRate: taxRate,
         taxAmount: calculateTaxAmount(),
         total: calculateTotal(),
@@ -315,7 +326,7 @@ export function PricingStep() {
               min="0"
             />
             <div className="flex justify-between items-center">
-              <span className="stellar-body">Delivery:</span>
+              <span className="stellar-body">Delivery (Non-Taxable):</span>
               <span className="stellar-subheading">${calculateDeliveryPrice().toLocaleString()}</span>
             </div>
             {deliveryDistance <= 150 && (
@@ -327,6 +338,47 @@ export function PricingStep() {
               <Badge variant="secondary" className="text-orange-600">
                 ${((deliveryDistance - 150) * 20).toLocaleString()} for {deliveryDistance - 150} miles over 150
               </Badge>
+            )}
+          </div>
+
+          <Separator />
+
+          {/* Onsite Fee */}
+          <div className="space-y-3">
+            <div className="flex items-center space-x-2">
+              <Wrench className="w-4 h-4" />
+              <Label>Onsite Fee (Non-Taxable)</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="include-onsite-fee"
+                checked={includeOnsiteFee}
+                onCheckedChange={(checked) => setIncludeOnsiteFee(checked as boolean)}
+              />
+              <Label htmlFor="include-onsite-fee">Include onsite fee</Label>
+            </div>
+            {includeOnsiteFee && (
+              <div className="space-y-2">
+                <div className="flex items-center space-x-2">
+                  <Input
+                    type="number"
+                    value={onsiteFeePercent}
+                    onChange={(e) => setOnsiteFeePercent(Number(e.target.value))}
+                    placeholder="Onsite fee percentage"
+                    min="0"
+                    max="25"
+                    className="w-20"
+                  />
+                  <span className="stellar-body">% of building price</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="stellar-body">Onsite Fee ({onsiteFeePercent}% - Non-Taxable):</span>
+                  <span className="stellar-subheading">${calculateOnsiteFee().toLocaleString()}</span>
+                </div>
+                <Badge variant="secondary" className="text-blue-600">
+                  Onsite fees are not subject to sales tax
+                </Badge>
+              </div>
             )}
           </div>
 
@@ -349,6 +401,9 @@ export function PricingStep() {
             />
             <Badge variant="secondary" className="text-blue-600">
               Default rate for {state.customer.state || "TX"}: {getTaxRate()}%
+            </Badge>
+            <Badge variant="secondary" className="text-amber-600">
+              Tax applies only to building + options (not delivery or onsite fees)
             </Badge>
           </div>
 
@@ -414,16 +469,22 @@ export function PricingStep() {
               </div>
             )}
             <div className="flex justify-between">
-              <span className="stellar-body">Subtotal:</span>
+              <span className="stellar-body">Subtotal (Taxable):</span>
               <span className="stellar-subheading">${calculateSubtotal().toLocaleString()}</span>
             </div>
             <div className="flex justify-between">
-              <span className="stellar-body">Delivery:</span>
+              <span className="stellar-body">Delivery (Non-Taxable):</span>
               <span className="stellar-subheading">${calculateDeliveryPrice().toLocaleString()}</span>
             </div>
+            {includeOnsiteFee && (
+              <div className="flex justify-between">
+                <span className="stellar-body">Onsite Fee (Non-Taxable):</span>
+                <span className="stellar-subheading">${calculateOnsiteFee().toLocaleString()}</span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="stellar-body">
-                Tax ({taxRate}% - {state.customer.state || "TX"}):
+                Tax ({taxRate}% on taxable items - {state.customer.state || "TX"}):
               </span>
               <span className="stellar-subheading">${calculateTaxAmount().toLocaleString()}</span>
             </div>
@@ -499,7 +560,7 @@ export function PricingStep() {
               onChange={(e) => setDownPayment(Number(e.target.value))}
               placeholder="Enter down payment amount"
               min="0"
-              max={calculateSubtotal() + calculateDeliveryPrice() + calculateTaxAmount()}
+              max={calculateSubtotal() + calculateDeliveryPrice() + calculateOnsiteFee() + calculateTaxAmount()}
             />
           </div>
 

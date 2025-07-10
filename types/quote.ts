@@ -72,6 +72,8 @@ export interface PricingDetails {
   discount: number
   discountAmount: number
   deliveryPrice: number
+  onsiteFee?: number
+  onsiteFeePercent?: number
   taxRate: number
   taxAmount: number
   total: number
@@ -127,6 +129,8 @@ export interface Quote {
     taxRate: number
     taxAmount: number
     deliveryPrice: number
+    onsiteFee?: number
+    onsiteFeePercent?: number
     total: number
   }
   rto: {
@@ -175,6 +179,8 @@ export interface QuoteState {
     taxRate: number
     taxAmount: number
     deliveryPrice: number
+    onsiteFee?: number
+    onsiteFeePercent?: number
     total: number
   } | null
   rto: {

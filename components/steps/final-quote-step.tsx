@@ -366,9 +366,15 @@ To implement email functionality, you need:
             <span className="stellar-body">Delivery:</span>
             <span className="stellar-body">{formatCurrency(state.pricing?.deliveryPrice || 0)}</span>
           </div>
+          {(state.pricing?.onsiteFee || 0) > 0 && (
+            <div className="flex justify-between">
+              <span>Onsite Fee ({state.pricing?.onsiteFeePercent}% - Non-Taxable):</span>
+              <span className="stellar-body">{formatCurrency(state.pricing?.onsiteFee || 0)}</span>
+            </div>
+          )}
           <div className="flex justify-between">
             <span className="stellar-body">
-              Tax ({state.pricing?.taxRate}% - {state.customer.state || "TX"}):
+              Tax ({state.pricing?.taxRate}% on taxable items - {state.customer.state || "TX"}):
             </span>
             <span className="stellar-body">{formatCurrency(state.pricing?.taxAmount || 0)}</span>
           </div>

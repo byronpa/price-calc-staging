@@ -1,12 +1,16 @@
-import { QuoteProvider } from "@/context/quote-context"
+import { ProtectedRoute } from "@/components/auth/protected-route"
+import { AuthHeader } from "@/components/auth/auth-header"
 import { WolfValleyCalculator } from "@/components/wolf-valley-calculator"
 
 export default function Home() {
   return (
-    <QuoteProvider>
+    <ProtectedRoute>
       <div className="min-h-screen bg-gray-50">
-        <WolfValleyCalculator />
+        <AuthHeader />
+        <main>
+          <WolfValleyCalculator />
+        </main>
       </div>
-    </QuoteProvider>
+    </ProtectedRoute>
   )
 }
