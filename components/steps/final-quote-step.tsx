@@ -38,6 +38,9 @@ export function FinalQuoteStep() {
           customer: state.customer,
           salesRep: state.salesRep,
           selectedProductType: state.selectedProductType,
+          product: state.product,
+          dimensions: state.dimensions,
+          pricing: state.pricing,
         }),
       })
 
@@ -47,21 +50,54 @@ export function FinalQuoteStep() {
         setHubSpotSubmitted(true)
         setHubSpotResult(result)
 
-        let message = `Successfully submitted to HubSpot! Contact ID: ${result.hubspotContactId}`
-        if (result.ownerAssigned) {
-          message += `\nOwner assigned: ${result.ownerEmail}`
+        let message = `✅ HubSpot Submission Successful!\n\n`
+
+        if (result.contactCreated) {
+          message += `👤 New Contact Created: ${result.hubspotContactId}\n`
         } else {
-          message += `\nWarning: No owner found for sales rep email: ${result.ownerEmail}`
+          message += `👤 Used Existing Contact: ${result.hubspotContactId}\n`
+        }
+
+        message += `💼 Deal Created: ${result.hubspotDealId}\n`
+        message += `📋 Deal Name: ${result.dealName}\n`
+        message += `💰 Deal Amount: $${result.dealAmount?.toLocaleString()}\n`
+
+        if (result.pipelineSet) {
+          message += `🔄 Pipeline: ${result.pipelineId} ✅\n`
+        } else {
+          message += `🔄 Pipeline: Default (${result.pipelineId})\n`
+        }
+
+        if (result.ownerAssigned) {
+          message += `👤 Owner: ${result.ownerEmail} (ID: ${result.ownerId}) ✅\n`
+        } else {
+          message += `⚠️ Warning: No owner found for sales rep email: ${result.ownerEmail}\n`
+        }
+
+        if (result.associationSuccess) {
+          message += `🔗 Deal successfully associated with contact ✅\n`
+        } else {
+          message += `⚠️ Deal created but association may have failed\n`
+        }
+
+        if (result.verificationData) {
+          message += `\n📊 Verification:\n`
+          message += `• Deal Name: ${result.verificationData.dealname || "Not set"}\n`
+          message += `• Amount: $${result.verificationData.amount || "Not set"}\n`
+          message += `• Pipeline: ${result.verificationData.pipeline || "Not set"}\n`
+          message += `• Owner ID: ${result.verificationData.hubspot_owner_id || "Not set"}\n`
         }
 
         alert(message)
       } else {
         console.error("HubSpot submission error:", result)
-        alert(`Failed to submit to HubSpot: ${result.error}`)
+        alert(
+          `❌ Failed to submit to HubSpot\n\nError: ${result.error}\n\nDetails: ${result.details || "No additional details"}`,
+        )
       }
     } catch (error) {
       console.error("Error submitting to HubSpot:", error)
-      alert("Error submitting to HubSpot. Please try again.")
+      alert("❌ Error submitting to HubSpot\n\nPlease check your connection and try again.")
     } finally {
       setIsSubmittingToHubSpot(false)
     }
@@ -179,8 +215,8 @@ export function FinalQuoteStep() {
             
             <p>This quote is valid for one week from today. If you have any questions or would like to move forward with your project, please don't hesitate to contact me.</p>
             
-            <div style="background-color: #D4524F; padding: 15px; border-radius: 8px; margin: 20px 0;">
-              <h4 style="margin-top: 0; color: #2A2869;">Your Sales Representative</h4>
+            <div style="background-color: #2A2869; color: white; padding: 15px; border-radius: 8px; margin: 20px 0;">
+              <h4 style="margin-top: 0; color: white;">Your Sales Representative</h4>
               <p style="margin: 5px 0;"><strong>${state.salesRep.name}</strong></p>
               <p style="margin: 5px 0;">📞 ${state.salesRep.phone}</p>
               <p style="margin: 5px 0;">✉️ ${state.salesRep.email}</p>
@@ -277,20 +313,49 @@ export function FinalQuoteStep() {
       {/* HubSpot Submission Status */}
       {hubSpotSubmitted && hubSpotResult && (
         <Alert
-          className={hubSpotResult.ownerAssigned ? "border-green-200 bg-green-50" : "border-yellow-200 bg-yellow-50"}
+          className={
+            hubSpotResult.ownerAssigned && hubSpotResult.pipelineSet
+              ? "border-green-200 bg-green-50"
+              : "border-yellow-200 bg-yellow-50"
+          }
         >
-          {hubSpotResult.ownerAssigned ? (
+          {hubSpotResult.ownerAssigned && hubSpotResult.pipelineSet ? (
             <CheckCircle className="h-4 w-4 text-green-600" />
           ) : (
             <AlertTriangle className="h-4 w-4 text-yellow-600" />
           )}
-          <AlertDescription className={hubSpotResult.ownerAssigned ? "text-green-800" : "text-yellow-800"}>
-            <strong>Contact Created!</strong> HubSpot Contact ID: {hubSpotResult.hubspotContactId}
+          <AlertDescription
+            className={hubSpotResult.ownerAssigned && hubSpotResult.pipelineSet ? "text-green-800" : "text-yellow-800"}
+          >
+            <strong>HubSpot Submission Complete!</strong>
+            <br />
+            {hubSpotResult.contactCreated ? "New Contact Created" : "Used Existing Contact"}:{" "}
+            {hubSpotResult.hubspotContactId}
+            <br />
+            Deal Created: {hubSpotResult.hubspotDealId} - {hubSpotResult.dealName}
+            <br />
+            Amount: ${hubSpotResult.dealAmount?.toLocaleString()}
+            {hubSpotResult.pipelineSet ? (
+              <span className="text-green-600"> | Pipeline: {hubSpotResult.pipelineId} ✅</span>
+            ) : (
+              <span className="text-yellow-600"> | Pipeline: Default ⚠️</span>
+            )}
             <br />
             {hubSpotResult.ownerAssigned ? (
-              <>Owner assigned to: {hubSpotResult.ownerEmail}</>
+              <span className="text-green-600">Owner assigned to: {hubSpotResult.ownerEmail} ✅</span>
             ) : (
-              <>Warning: No owner found for sales rep email: {hubSpotResult.ownerEmail}</>
+              <span className="text-yellow-600">
+                Warning: No owner found for sales rep email: {hubSpotResult.ownerEmail} ⚠️
+              </span>
+            )}
+            {hubSpotResult.verificationData && (
+              <>
+                <br />
+                <small>
+                  Verified: Pipeline={hubSpotResult.verificationData.pipeline || "Not set"}, Owner=
+                  {hubSpotResult.verificationData.hubspot_owner_id || "Not set"}
+                </small>
+              </>
             )}
           </AlertDescription>
         </Alert>

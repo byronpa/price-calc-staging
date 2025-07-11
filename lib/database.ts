@@ -110,7 +110,8 @@ export class DatabaseService {
     }
   }
 
-  static async createSession(email: string, sessionToken: string, expirationHours = 24) {
+  // Updated to 30 days (720 hours)
+  static async createSession(email: string, sessionToken: string, expirationHours = 720) {
     try {
       const collection = await this.getUserSessionsCollection()
 
@@ -128,7 +129,7 @@ export class DatabaseService {
         created_at: createdAt,
       })
 
-      console.log(`Session created for ${email}`)
+      console.log(`Session created for ${email} - expires in ${expirationHours} hours (30 days)`)
       return result
     } catch (error) {
       console.error("MongoDB error in createSession:", error)
