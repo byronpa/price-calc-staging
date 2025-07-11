@@ -81,6 +81,24 @@ function getPipelineId(productType: string): string {
   return result
 }
 
+function getDealStage(productType: string): string {
+  console.log(`Getting deal stage for product type: "${productType}"`)
+
+  // Each pipeline has its own deal stage IDs
+  const dealStageMapping: { [key: string]: string } = {
+    "tiny-homes": "969993546", // First stage in tiny home pipeline
+    "cabin-shells": "979643943", // First stage in cabin shells pipeline
+    partials: "979643943", // First stage in partials pipeline (same as cabin shells)
+    sheds: "appointmentscheduled", // Default pipeline stage name
+    "animal-shelters": "appointmentscheduled", // Default pipeline stage name
+  }
+
+  const result = dealStageMapping[productType] || "appointmentscheduled"
+  console.log(`Deal stage mapping result: "${productType}" -> "${result}"`)
+
+  return result
+}
+
 function mapStateToFullName(stateCode: string): string {
   const stateMapping: { [key: string]: string } = {
     AL: "Alabama",
@@ -145,7 +163,6 @@ export async function POST(request: NextRequest) {
     console.log(`Processing HubSpot submission for customer: ${customer.firstName} ${customer.lastName}`)
     console.log(`Sales rep email: ${salesRep.email}`)
     console.log(`Product type received: "${selectedProductType}"`)
-    console.log(`Full request body:`, JSON.stringify(body, null, 2))
 
     // Get HubSpot owner ID from sales rep email
     const hubspotOwnerId = await getHubSpotOwnerIdByEmail(salesRep.email)
@@ -264,9 +281,11 @@ export async function POST(request: NextRequest) {
     // Step 2: Create Deal in HubSpot
     const productInterest = mapProductTypeToHubSpot(selectedProductType)
     const pipelineId = getPipelineId(selectedProductType)
+    const dealStage = getDealStage(selectedProductType)
 
     console.log(`Product interest mapped to: "${productInterest}"`)
     console.log(`Pipeline ID determined: "${pipelineId}"`)
+    console.log(`Deal stage determined: "${dealStage}"`)
 
     // Create deal name: "{firstname} {lastname} {size} {model} {product_interest}"
     const size = dimensions ? `${dimensions.width}x${dimensions.length}` : ""
@@ -276,7 +295,7 @@ export async function POST(request: NextRequest) {
     const dealProperties: any = {
       dealname: dealName,
       amount: pricing?.total || 0,
-      dealstage: "appointmentscheduled", // Set initial deal stage
+      dealstage: dealStage,
     }
 
     // Set pipeline - HubSpot uses 'pipeline' property for pipeline ID
@@ -313,16 +332,25 @@ export async function POST(request: NextRequest) {
       const errorText = await dealResponse.text()
       console.error("HubSpot Deal API Error:", errorText)
 
-      // If pipeline error, try without pipeline
-      if (errorText.includes("pipeline") || errorText.includes("INVALID_PIPELINE")) {
-        console.log("Pipeline error detected, retrying without pipeline...")
-        delete dealProperties.pipeline
+      // If still getting pipeline/stage errors, try with just basic properties
+      if (errorText.includes("pipeline") || errorText.includes("dealstage") || errorText.includes("INVALID_OPTION")) {
+        console.log("Pipeline/stage error detected, retrying with minimal properties...")
 
-        const retryDealData = {
-          properties: dealProperties,
+        const minimalDealProperties: any = {
+          dealname: dealName,
+          amount: pricing?.total || 0,
         }
 
-        console.log("Retrying deal creation without pipeline:", JSON.stringify(retryDealData, null, 2))
+        // Set the owner ID if found
+        if (hubspotOwnerId) {
+          minimalDealProperties.hubspot_owner_id = hubspotOwnerId
+        }
+
+        const retryDealData = {
+          properties: minimalDealProperties,
+        }
+
+        console.log("Retrying deal creation with minimal properties:", JSON.stringify(retryDealData, null, 2))
 
         const retryResponse = await fetch(`${HUBSPOT_API_BASE}/crm/v3/objects/deals`, {
           method: "POST",
@@ -337,13 +365,13 @@ export async function POST(request: NextRequest) {
           const retryErrorText = await retryResponse.text()
           console.error("HubSpot Deal Retry API Error:", retryErrorText)
           return NextResponse.json(
-            { error: "Failed to create deal in HubSpot (even without pipeline)", details: retryErrorText },
+            { error: "Failed to create deal in HubSpot (even with minimal properties)", details: retryErrorText },
             { status: retryResponse.status },
           )
         }
 
         const dealResult = await retryResponse.json()
-        console.log("HubSpot deal created successfully (without pipeline):", dealResult.id)
+        console.log("HubSpot deal created successfully (with minimal properties):", dealResult.id)
 
         // Continue with association and verification...
         return await handleDealSuccess(
@@ -355,7 +383,7 @@ export async function POST(request: NextRequest) {
           hubspotOwnerId,
           salesRep,
           contactCreated,
-          false,
+          false, // pipelineSetSuccessfully = false since we couldn't set it initially
         )
       }
 
@@ -378,7 +406,7 @@ export async function POST(request: NextRequest) {
       hubspotOwnerId,
       salesRep,
       contactCreated,
-      true,
+      true, // pipelineSetSuccessfully = true
     )
   } catch (error) {
     console.error("Error submitting to HubSpot:", error)
@@ -439,9 +467,13 @@ async function handleDealSuccess(
     console.log("Deal verification - properties set:", verificationData.properties)
   }
 
-  // Step 5: If pipeline wasn't set initially, try to update it
+  // Step 5: If pipeline wasn't set initially, try to update it with correct stage
   if (pipelineSetSuccessfully && pipelineId !== "default" && verificationData?.properties?.pipeline !== pipelineId) {
-    console.log("Pipeline not set correctly, attempting to update deal...")
+    console.log("Pipeline not set correctly, attempting to update deal with pipeline and stage...")
+
+    const correctStage = getDealStage(
+      pipelineId === "660274240" ? "tiny-homes" : pipelineId === "667667756" ? "cabin-shells" : "sheds",
+    )
 
     const updateResponse = await fetch(`${HUBSPOT_API_BASE}/crm/v3/objects/deals/${dealResult.id}`, {
       method: "PATCH",
@@ -452,12 +484,13 @@ async function handleDealSuccess(
       body: JSON.stringify({
         properties: {
           pipeline: pipelineId,
+          dealstage: correctStage,
         },
       }),
     })
 
     if (updateResponse.ok) {
-      console.log("Successfully updated deal pipeline")
+      console.log("Successfully updated deal pipeline and stage")
       // Re-verify
       const reverifyResponse = await fetch(
         `${HUBSPOT_API_BASE}/crm/v3/objects/deals/${dealResult.id}?properties=dealname,amount,pipeline,hubspot_owner_id,dealstage`,
