@@ -126,7 +126,7 @@ export function BuildingDimensionsStep() {
                 />
               </div>
               <div>
-                <Label htmlFor="wallHeight">Wall Height (feet)</Label>
+                <Label htmlFor="wallHeight">Height (feet)</Label>
                 <Input
                   id="wallHeight"
                   type="number"

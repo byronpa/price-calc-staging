@@ -1,13 +1,19 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import { useQuote } from "@/context/quote-context"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { User, Building2 } from "lucide-react"
+import { useState, useEffect } from "react";
+import { useQuote } from "@/context/quote-context";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { User, Building2 } from "lucide-react";
 
 const US_STATES = [
   "AL",
@@ -60,22 +66,61 @@ const US_STATES = [
   "WV",
   "WI",
   "WY",
-]
+];
 
 const SALES_REPS = [
-  { name: "Kendall Hostetler", phone: "682-257-1762", email: "kendall@wolfvalleybuildings.com" },
-  { name: "Waldon Fenster", phone: "307-624-0015", email: "waldon@wolfvalleybuildings.com" },
-  { name: "Steven Lockwood", phone: "682-877-8066", email: "steven@wolfvalleybuildings.com" },
-  { name: "Luis Enriquez", phone: "682-382-3922", email: "luis@wolfvalleybuildings.com" },
-  { name: "Jonathan Barnes", phone: "682-356-6711", email: "jonathan@wolfvalleybuildings.com" },
-  { name: "Jacob Peters", phone: "682-647-6335", email: "jacob@wolfvalleybuildings.com" },
-  { name: "Carson Hostetler", phone: "682-499-2795", email: "carson@wolfvalleybuildings.com" },
-]
+  {
+    name: "Kendall Hostetler",
+    phone: "682-257-1762",
+    email: "kendall@wolfvalleybuildings.com",
+  },
+  {
+    name: "Waldon Fenster",
+    phone: "307-624-0015",
+    email: "waldon@wolfvalleybuildings.com",
+  },
+  {
+    name: "Steven Lockwood",
+    phone: "682-877-8066",
+    email: "steven@wolfvalleybuildings.com",
+  },
+  {
+    name: "Luis Enriquez",
+    phone: "682-382-3922",
+    email: "luis@wolfvalleybuildings.com",
+  },
+  {
+    name: "Jonathan Barnes",
+    phone: "682-356-6711",
+    email: "jonathan@wolfvalleybuildings.com",
+  },
+  {
+    name: "Jacob Peters",
+    phone: "682-647-6335",
+    email: "jacob@wolfvalleybuildings.com",
+  },
+  {
+    name: "Carson Hostetler",
+    phone: "682-499-2795",
+    email: "carson@wolfvalleybuildings.com",
+  },
+  {
+    name: "Jeff Winans",
+    phone: "682-349-1336",
+    email: "jeff@wolfvalleybuildings.com",
+  },
+
+  {
+    name: "Ronda Jennings",
+    phone: "682-312-6575",
+    email: "ronda@wolfvalleybuildings.com",
+  },
+];
 
 export function CustomerInfoStep() {
-  const { state, dispatch } = useQuote()
-  const [customerEmailError, setCustomerEmailError] = useState("")
-  const [salesRepEmailError, setSalesRepEmailError] = useState("")
+  const { state, dispatch } = useQuote();
+  const [customerEmailError, setCustomerEmailError] = useState("");
+  const [salesRepEmailError, setSalesRepEmailError] = useState("");
 
   // Pre-populate customer state to "TX" once on mount
   useEffect(() => {
@@ -83,58 +128,58 @@ export function CustomerInfoStep() {
       dispatch({
         type: "SET_CUSTOMER",
         payload: { state: "TX" },
-      })
+      });
     }
-  }, [state.customer.state, dispatch])
+  }, [state.customer.state, dispatch]);
 
   // Email validation function
   const validateEmail = (email: string): boolean => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    return emailRegex.test(email)
-  }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
 
   const handleCustomerChange = (field: string, value: string) => {
     dispatch({
       type: "SET_CUSTOMER",
       payload: { [field]: value },
-    })
+    });
 
     // Validate email in real-time
     if (field === "email") {
       if (value && !validateEmail(value)) {
-        setCustomerEmailError("Please enter a valid email address")
+        setCustomerEmailError("Please enter a valid email address");
       } else {
-        setCustomerEmailError("")
+        setCustomerEmailError("");
       }
     }
-  }
+  };
 
   const handleSalesRepChange = (field: string, value: string) => {
     dispatch({
       type: "SET_SALES_REP",
       payload: { [field]: value },
-    })
+    });
 
     // Validate email in real-time
     if (field === "email") {
       if (value && !validateEmail(value)) {
-        setSalesRepEmailError("Please enter a valid email address")
+        setSalesRepEmailError("Please enter a valid email address");
       } else {
-        setSalesRepEmailError("")
+        setSalesRepEmailError("");
       }
     }
-  }
+  };
 
   const handleSalesRepSelect = (repName: string) => {
-    const selectedRep = SALES_REPS.find((rep) => rep.name === repName)
+    const selectedRep = SALES_REPS.find((rep) => rep.name === repName);
     if (selectedRep) {
       dispatch({
         type: "SET_SALES_REP",
         payload: selectedRep,
-      })
-      setSalesRepEmailError("") // Clear any email errors when selecting a preset rep
+      });
+      setSalesRepEmailError(""); // Clear any email errors when selecting a preset rep
     }
-  }
+  };
 
   const handleNext = () => {
     // Double-check validation before proceeding
@@ -142,9 +187,9 @@ export function CustomerInfoStep() {
       dispatch({
         type: "SET_STEP",
         payload: 1, // Go to product type step
-      })
+      });
     }
-  }
+  };
 
   // Check if all required fields are filled and emails are valid
   const canProceed =
@@ -162,7 +207,7 @@ export function CustomerInfoStep() {
     !customerEmailError &&
     !salesRepEmailError &&
     validateEmail(state.customer.email?.trim() || "") &&
-    validateEmail(state.salesRep.email?.trim() || "")
+    validateEmail(state.salesRep.email?.trim() || "");
 
   return (
     <div className="space-y-6">
@@ -170,9 +215,13 @@ export function CustomerInfoStep() {
       <div className="text-center space-y-2">
         <div className="flex items-center justify-center space-x-2">
           <User className="w-6 h-6 text-wv-red" />
-          <h2 className="stellar-heading text-2xl text-wv-navy">Customer & Sales Rep Information</h2>
+          <h2 className="stellar-heading text-2xl text-wv-navy">
+            Customer & Sales Rep Information
+          </h2>
         </div>
-        <p className="stellar-body text-wv-gray">Enter customer details and select sales representative</p>
+        <p className="stellar-body text-wv-gray">
+          Enter customer details and select sales representative
+        </p>
       </div>
 
       {/* Customer Information */}
@@ -190,7 +239,9 @@ export function CustomerInfoStep() {
               <Input
                 id="firstName"
                 value={state.customer.firstName || ""}
-                onChange={(e) => handleCustomerChange("firstName", e.target.value)}
+                onChange={(e) =>
+                  handleCustomerChange("firstName", e.target.value)
+                }
                 placeholder="Enter first name"
                 required
               />
@@ -200,7 +251,9 @@ export function CustomerInfoStep() {
               <Input
                 id="lastName"
                 value={state.customer.lastName || ""}
-                onChange={(e) => handleCustomerChange("lastName", e.target.value)}
+                onChange={(e) =>
+                  handleCustomerChange("lastName", e.target.value)
+                }
                 placeholder="Enter last name"
                 required
               />
@@ -291,7 +344,9 @@ export function CustomerInfoStep() {
                 className={customerEmailError ? "border-red-500" : ""}
                 required
               />
-              {customerEmailError && <p className="text-sm text-red-500">{customerEmailError}</p>}
+              {customerEmailError && (
+                <p className="text-sm text-red-500">{customerEmailError}</p>
+              )}
             </div>
           </div>
         </CardContent>
@@ -308,7 +363,10 @@ export function CustomerInfoStep() {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label>Select Sales Rep</Label>
-            <Select value={state.salesRep.name || ""} onValueChange={handleSalesRepSelect}>
+            <Select
+              value={state.salesRep.name || ""}
+              onValueChange={handleSalesRepSelect}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Select a sales representative" />
               </SelectTrigger>
@@ -354,7 +412,9 @@ export function CustomerInfoStep() {
                 className={salesRepEmailError ? "border-red-500" : ""}
                 required
               />
-              {salesRepEmailError && <p className="text-sm text-red-500">{salesRepEmailError}</p>}
+              {salesRepEmailError && (
+                <p className="text-sm text-red-500">{salesRepEmailError}</p>
+              )}
             </div>
           </div>
         </CardContent>
@@ -362,10 +422,14 @@ export function CustomerInfoStep() {
 
       {/* Navigation */}
       <div className="flex justify-end pt-6">
-        <Button onClick={handleNext} disabled={!canProceed} className="stellar-button-primary">
+        <Button
+          onClick={handleNext}
+          disabled={!canProceed}
+          className="stellar-button-primary"
+        >
           Next
         </Button>
       </div>
     </div>
-  )
+  );
 }

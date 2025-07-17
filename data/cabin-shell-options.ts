@@ -713,7 +713,7 @@ export const cabinShellOptions: CabinShellOption[] = [
     unitPrice: 6.0,
     unit: "sq ft",
     category: "walls",
-    description: "Cost per square foot to raise wall height by one foot",
+    description: "Cost per square foot to raise Height by one foot",
     calculatedBy: "sqft",
   },
   {

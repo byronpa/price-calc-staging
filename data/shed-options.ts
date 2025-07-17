@@ -815,7 +815,7 @@ export const shedOptions: ShedOption[] = [
     unitPrice: 6,
     unit: "wall sq ft",
     calculatedBy: "custom",
-    description: "Increase wall height",
+    description: "Increase Height",
   },
   {
     id: "custom-exterior-paint-color",
