@@ -779,33 +779,6 @@ export const shedOptions: ShedOption[] = [
     calculatedBy: "sqft",
     description: "Enhanced fiberglass ceiling insulation",
   },
-  {
-    id: "4inch-r13-vinyl-walls",
-    name: '4" R13 Vinyl-backed Fiberglass 72" Rolls (Walls)',
-    category: "insulation",
-    unitPrice: 4,
-    unit: "sq ft",
-    calculatedBy: "sqft",
-    description: "Premium vinyl-backed wall insulation",
-  },
-  {
-    id: "6inch-r19-vinyl-ceiling",
-    name: '6" R19 Vinyl-backed Fiberglass 72" Rolls (Ceiling)',
-    category: "insulation",
-    unitPrice: 6,
-    unit: "sq ft",
-    calculatedBy: "sqft",
-    description: "Premium vinyl-backed ceiling insulation",
-  },
-  {
-    id: "r21-reflectix-bubble",
-    name: "R21 Reflectix Bubble Roll Insulation",
-    category: "insulation",
-    unitPrice: 4,
-    unit: "sq ft",
-    calculatedBy: "sqft",
-    description: "Reflective bubble insulation",
-  },
 
   // Wall Upgrades
   {
