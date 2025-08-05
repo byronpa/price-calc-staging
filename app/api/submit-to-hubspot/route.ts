@@ -158,11 +158,12 @@ function mapStateToFullName(stateCode: string): string {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { customer, salesRep, selectedProductType, product, dimensions, pricing } = body
+    const { customer, salesRep, selectedProductType, product, dimensions, pricing, estimateCloseDate } = body
 
     console.log(`Processing HubSpot submission for customer: ${customer.firstName} ${customer.lastName}`)
     console.log(`Sales rep email: ${salesRep.email}`)
     console.log(`Product type received: "${selectedProductType}"`)
+    console.log(`Estimate close date: ${estimateCloseDate}`)
 
     // Get HubSpot owner ID from sales rep email
     const hubspotOwnerId = await getHubSpotOwnerIdByEmail(salesRep.email)
@@ -296,6 +297,14 @@ export async function POST(request: NextRequest) {
       dealname: dealName,
       amount: pricing?.total || 0,
       dealstage: dealStage,
+    }
+
+    // Add close date if provided
+    if (estimateCloseDate) {
+      // Convert to timestamp (HubSpot expects timestamp in milliseconds)
+      const closeDate = new Date(estimateCloseDate)
+      dealProperties.closedate = closeDate.getTime()
+      console.log(`Setting close date to: ${closeDate.toISOString()} (${closeDate.getTime()})`)
     }
 
     // Set pipeline - HubSpot uses 'pipeline' property for pipeline ID
@@ -452,7 +461,7 @@ async function handleDealSuccess(
 
   // Step 4: Verify deal was created with correct properties
   const verifyResponse = await fetch(
-    `${HUBSPOT_API_BASE}/crm/v3/objects/deals/${dealResult.id}?properties=dealname,amount,pipeline,hubspot_owner_id,dealstage`,
+    `${HUBSPOT_API_BASE}/crm/v3/objects/deals/${dealResult.id}?properties=dealname,amount,pipeline,hubspot_owner_id,dealstage,closedate`,
     {
       headers: {
         Authorization: `Bearer ${HUBSPOT_API_KEY}`,
@@ -493,7 +502,7 @@ async function handleDealSuccess(
       console.log("Successfully updated deal pipeline and stage")
       // Re-verify
       const reverifyResponse = await fetch(
-        `${HUBSPOT_API_BASE}/crm/v3/objects/deals/${dealResult.id}?properties=dealname,amount,pipeline,hubspot_owner_id,dealstage`,
+        `${HUBSPOT_API_BASE}/crm/v3/objects/deals/${dealResult.id}?properties=dealname,amount,pipeline,hubspot_owner_id,dealstage,closedate`,
         {
           headers: {
             Authorization: `Bearer ${HUBSPOT_API_KEY}`,

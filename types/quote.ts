@@ -142,6 +142,7 @@ export interface Quote {
     totalOfPayments: number
   }
   notes?: string
+  estimateCloseDate?: string // Add this field
 }
 
 export interface WorkOrder extends Quote {
@@ -192,6 +193,7 @@ export interface QuoteState {
     totalOfPayments: number
   } | null
   notes?: string
+  estimateCloseDate?: string // Add this field
 }
 
 export type QuoteAction =
@@ -205,4 +207,5 @@ export type QuoteAction =
   | { type: "SET_PRICING"; payload: QuoteState["pricing"] }
   | { type: "SET_RTO"; payload: QuoteState["rto"] }
   | { type: "SET_NOTES"; payload: string }
+  | { type: "SET_ESTIMATE_CLOSE_DATE"; payload: string } // Add this action
   | { type: "RESET" }

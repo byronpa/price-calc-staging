@@ -9,11 +9,17 @@ import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { FileText, Download, Mail, Calendar, CheckCircle, Send, Loader2, AlertTriangle } from "lucide-react"
+import { FileText, Download, Mail, CalendarIcon, CheckCircle, Send, Loader2, AlertTriangle } from "lucide-react"
+import { Calendar } from "@/components/ui/calendar"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { format } from "date-fns"
 
 export function FinalQuoteStep() {
   const { state, dispatch } = useQuote()
   const [notes, setNotes] = useState(state.notes || "")
+  const [estimateCloseDate, setEstimateCloseDate] = useState<Date | undefined>(
+    state.estimateCloseDate ? new Date(state.estimateCloseDate) : undefined,
+  )
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false)
   const [isSubmittingToHubSpot, setIsSubmittingToHubSpot] = useState(false)
   const [hubSpotSubmitted, setHubSpotSubmitted] = useState(false)
@@ -25,7 +31,21 @@ export function FinalQuoteStep() {
     dispatch({ type: "SET_NOTES", payload: value })
   }
 
+  const handleEstimateCloseDateChange = (date: Date | undefined) => {
+    setEstimateCloseDate(date)
+    dispatch({
+      type: "SET_ESTIMATE_CLOSE_DATE",
+      payload: date ? date.toISOString() : "",
+    })
+  }
+
   const handleSubmitToHubSpot = async () => {
+    // Validate required fields
+    if (!estimateCloseDate) {
+      alert("❌ Error: Estimate Close Date is required for HubSpot submission.")
+      return
+    }
+
     setIsSubmittingToHubSpot(true)
 
     try {
@@ -41,6 +61,7 @@ export function FinalQuoteStep() {
           product: state.product,
           dimensions: state.dimensions,
           pricing: state.pricing,
+          estimateCloseDate: estimateCloseDate.toISOString(), // Add this line
         }),
       })
 
@@ -304,7 +325,7 @@ export function FinalQuoteStep() {
 
       {/* Quote Validity Alert */}
       <Alert>
-        <Calendar className="h-4 w-4" />
+        <CalendarIcon className="h-4 w-4" />
         <AlertDescription>
           <strong>Quote Valid Until:</strong> {getExpirationDate()} (1 week from today)
         </AlertDescription>
@@ -543,9 +564,41 @@ export function FinalQuoteStep() {
       {/* Additional Notes */}
       <Card>
         <CardHeader>
-          <CardTitle>Additional Notes</CardTitle>
+          <CardTitle>Deal Information</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {/* Estimate Close Date - Required Field */}
+          <div className="space-y-2">
+            <Label htmlFor="estimate-close-date" className="text-sm font-medium">
+              Estimate Close Date <span className="text-red-500">*</span>
+            </Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className={`w-full justify-start text-left font-normal ${
+                    !estimateCloseDate ? "text-muted-foreground" : ""
+                  }`}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {estimateCloseDate ? format(estimateCloseDate, "PPP") : "Select estimated close date"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={estimateCloseDate}
+                  onSelect={handleEstimateCloseDateChange}
+                  disabled={(date) => date < new Date()}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
+            <p className="text-xs text-muted-foreground">
+              Required for pipeline forecasting and deal tracking in HubSpot
+            </p>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="notes">Special Instructions or Notes</Label>
             <Textarea
@@ -563,7 +616,7 @@ export function FinalQuoteStep() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Button
           onClick={handleSubmitToHubSpot}
-          disabled={isSubmittingToHubSpot || hubSpotSubmitted}
+          disabled={isSubmittingToHubSpot || hubSpotSubmitted || !estimateCloseDate}
           className="stellar-button-primary"
         >
           {isSubmittingToHubSpot ? (

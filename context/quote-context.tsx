@@ -26,6 +26,7 @@ interface QuoteState {
   pricing: Partial<PricingDetails>
   rto: Partial<RTODetails>
   notes: string
+  estimateCloseDate: string // Add this new field
 }
 
 type QuoteAction =
@@ -40,6 +41,7 @@ type QuoteAction =
   | { type: "SET_PRICING"; payload: Partial<PricingDetails> }
   | { type: "SET_RTO"; payload: Partial<RTODetails> }
   | { type: "SET_NOTES"; payload: string }
+  | { type: "SET_ESTIMATE_CLOSE_DATE"; payload: string } // Add this new action
   | { type: "RESET_QUOTE" }
 
 const initialState: QuoteState = {
@@ -54,6 +56,7 @@ const initialState: QuoteState = {
   pricing: {},
   rto: { enabled: false },
   notes: "",
+  estimateCloseDate: "", // Add this new field
 }
 
 function quoteReducer(state: QuoteState, action: QuoteAction): QuoteState {
@@ -80,8 +83,10 @@ function quoteReducer(state: QuoteState, action: QuoteAction): QuoteState {
       return { ...state, rto: { ...state.rto, ...action.payload } }
     case "SET_NOTES":
       return { ...state, notes: action.payload }
+    case "SET_ESTIMATE_CLOSE_DATE":
+      return { ...state, estimateCloseDate: action.payload }
     case "RESET_QUOTE":
-      // Preserve salesRep so they don’t have to re-select after a reset
+      // Preserve salesRep so they don't have to re-select after a reset
       return { ...initialState, salesRep: state.salesRep }
     default:
       return state
