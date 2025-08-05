@@ -33,14 +33,6 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     packages: ["White Package", "Brushed Nickel Package"],
   },
   {
-    id: "electrical-100amp",
-    name: "100-Amp Shed Panel Box",
-    unitPrice: 210,
-    unit: "each",
-    category: "electrical",
-    description: "100-amp electrical panel for shed applications",
-  },
-  {
     id: "electrical-200amp",
     name: "200-Amp Cabin Panel Box",
     unitPrice: 300,
@@ -155,22 +147,6 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     description: "Additional head for mini split system",
   },
   {
-    id: "through-wall-fan",
-    name: "Through Wall Fan",
-    unitPrice: 325,
-    unit: "each",
-    category: "hvac",
-    description: "Through wall ventilation fan",
-  },
-  {
-    id: "fireplace-package",
-    name: "Fire Place Package",
-    unitPrice: 7370,
-    unit: "each",
-    category: "hvac",
-    description: "Complete fireplace installation package",
-  },
-  {
     id: "mini-split-hvac",
     name: "Mini-Split HVAC System",
     category: "hvac",
@@ -178,15 +154,6 @@ export const tinyHomeOptions: TinyHomeOption[] = [
     unitPrice: 3200,
     unit: "each",
     description: "Energy-efficient mini-split heating and cooling system",
-  },
-  {
-    id: "radiant-floor-heating",
-    name: "Radiant Floor Heating",
-    category: "hvac",
-    basePrice: 2800,
-    unitPrice: 2800,
-    unit: "each",
-    description: "In-floor radiant heating system",
   },
 
   // Wall Finishes
