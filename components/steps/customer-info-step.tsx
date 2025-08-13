@@ -109,12 +109,6 @@ const SALES_REPS = [
     phone: "682-349-1336",
     email: "jeff@wolfvalleybuildings.com",
   },
-
-  {
-    name: "Ronda Jennings",
-    phone: "682-312-6575",
-    email: "ronda@wolfvalleybuildings.com",
-  },
 ];
 
 export function CustomerInfoStep() {

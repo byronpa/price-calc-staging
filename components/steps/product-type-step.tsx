@@ -30,14 +30,14 @@ const productTypes = [
     priceRange: "$8,000 - $25,000",
     features: ["Weather Protection", "Durable Construction", "Custom Dimensions", "Optional Gates & Tack"],
   },
-  {
-    id: "sheds",
-    name: "Sheds",
-    description: "Utility sheds, storage buildings, and workshop spaces for all your storage needs",
-    icon: Warehouse,
-    priceRange: "$3,000 - $15,000",
-    features: ["Multiple Styles", "Storage Solutions", "Workshop Ready", "Customizable"],
-  },
+  // {
+  //   id: "sheds",
+  //   name: "Sheds",
+  //   description: "Utility sheds, storage buildings, and workshop spaces for all your storage needs",
+  //   icon: Warehouse,
+  //   priceRange: "$3,000 - $15,000",
+  //   features: ["Multiple Styles", "Storage Solutions", "Workshop Ready", "Customizable"],
+  // },
   {
     id: "partials",
     name: "Partials",
