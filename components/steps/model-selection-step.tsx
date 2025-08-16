@@ -3,6 +3,8 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Label } from "@/components/ui/label"
 import { useQuote } from "@/context/quote-context"
 import { productModels } from "@/data/wolf-valley-products"
 
@@ -23,6 +25,10 @@ export function ModelSelectionStep() {
     })
   }
 
+  const handleBuildTypeChange = (buildType: "fully-finished" | "partial" | "shell") => {
+    dispatch({ type: "SET_BUILD_TYPE", payload: buildType })
+  }
+
   const handleNext = () => {
     if (state.product && isProductTypeComplete() && isCustomerInfoComplete()) {
       dispatch({ type: "SET_STEP", payload: 3 })
@@ -39,10 +45,36 @@ export function ModelSelectionStep() {
         return "Finished Tiny Homes"
       case "cabin-shells":
         return "Cabin Shells"
-      case "partial-cabins":
+      case "partials":
         return "Partial Cabins"
       default:
         return "Models"
+    }
+  }
+
+  const getBuildTypeLabel = (buildType: string) => {
+    switch (buildType) {
+      case "fully-finished":
+        return "Fully Finished"
+      case "partial":
+        return "Partial Build"
+      case "shell":
+        return "Shell Only"
+      default:
+        return buildType
+    }
+  }
+
+  const getBuildTypeDescription = (buildType: string) => {
+    switch (buildType) {
+      case "fully-finished":
+        return "Complete build with all interior finishes and options available"
+      case "partial":
+        return "Partially finished build - some options removed (no plumbing options)"
+      case "shell":
+        return "Shell structure only - no interior options available"
+      default:
+        return ""
     }
   }
 
@@ -51,10 +83,37 @@ export function ModelSelectionStep() {
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">Select Model</h2>
-        <p className="text-gray-600">Choose from our {getProductTypeLabel()} collection</p>
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">Select Model & Build Type</h2>
+        <p className="text-gray-600">Choose from our {getProductTypeLabel()} collection and build type</p>
       </div>
 
+      {/* Build Type Selection */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Build Type</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="build-type">Select Build Type</Label>
+            <Select value={state.buildType} onValueChange={handleBuildTypeChange}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select build type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="fully-finished">Fully Finished</SelectItem>
+                <SelectItem value="partial">Partial Build</SelectItem>
+                <SelectItem value="shell">Shell Only</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="bg-blue-50 p-4 rounded-lg">
+            <div className="font-medium text-blue-900">{getBuildTypeLabel(state.buildType)}</div>
+            <div className="text-sm text-blue-700 mt-1">{getBuildTypeDescription(state.buildType)}</div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Model Selection */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {availableModels.map((model) => (
           <Card
@@ -101,6 +160,12 @@ export function ModelSelectionStep() {
                       : `$${model.basePrice.toLocaleString()}`}
                   </span>
                 </div>
+                {model.certifiedBuildPercent && (
+                  <div className="flex justify-between text-xs text-gray-500">
+                    <span>Certified Build:</span>
+                    <span>+{model.certifiedBuildPercent}%</span>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>

@@ -11,14 +11,14 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate email domain - only Wolf Valley Buildings employees
-    // if (!email.toLowerCase().endsWith("@wolfvalleybuildings.com")) {
-    //   return NextResponse.json(
-    //     {
-    //       error: "Only Wolf Valley Buildings email addresses are allowed",
-    //     },
-    //     { status: 400 },
-    //   )
-    // }
+    if (!email.toLowerCase().endsWith("@wolfvalleybuildings.com")) {
+      return NextResponse.json(
+        {
+          error: "Only Wolf Valley Buildings email addresses are allowed",
+        },
+        { status: 400 },
+      )
+    }
 
     // Generate 6-digit verification code
     const code = Math.floor(100000 + Math.random() * 900000).toString()

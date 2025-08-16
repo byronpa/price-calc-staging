@@ -15,6 +15,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 1,
     bathrooms: 1,
     features: ["Loft", "Vaulted Ceilings", "Modern Kitchen", "Compact Design"],
+    certifiedBuildPercent: 22, // 22% increase for certified build
   },
   {
     id: "finished-aspen",
@@ -29,6 +30,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 1,
     bathrooms: 1,
     features: ["Loft", "Queen Bedroom", "Spa-Inspired Bathroom", "Designer Kitchen"],
+    certifiedBuildPercent: 23,
   },
   {
     id: "finished-denali",
@@ -43,6 +45,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 1,
     bathrooms: 1,
     features: ["Dormer", "Vaulted Ceilings", "Built-ins", "Off-Grid Ready"],
+    certifiedBuildPercent: 21,
   },
   {
     id: "finished-willowbend",
@@ -57,6 +60,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 1,
     bathrooms: 1,
     features: ["Center Dormer", "Vaulted Ceilings", "High-End Finishes", "Open Flow"],
+    certifiedBuildPercent: 24,
   },
   {
     id: "finished-pinehaven",
@@ -71,6 +75,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 2,
     bathrooms: 1,
     features: ["Dormer", "Two Bedrooms", "Entertainment Kitchen", "Family-Friendly"],
+    certifiedBuildPercent: 25,
   },
   {
     id: "finished-highridge",
@@ -85,6 +90,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 2,
     bathrooms: 2,
     features: ["Loft", "Dual Bathrooms", "Split Bedroom Design", "Flexible Space"],
+    certifiedBuildPercent: 23,
   },
   {
     id: "finished-evergreen",
@@ -99,6 +105,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 2,
     bathrooms: 2,
     features: ["Dual Suites", "Vaulted Ceilings", "Open Kitchen-Living", "Sophisticated Design"],
+    certifiedBuildPercent: 22,
   },
   {
     id: "finished-stonebrook",
@@ -113,6 +120,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 3,
     bathrooms: 2,
     features: ["Loft", "Three Bedrooms", "Family Layout", "Bonus Space"],
+    certifiedBuildPercent: 24,
   },
   {
     id: "finished-summitview",
@@ -127,6 +135,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 2,
     bathrooms: 2,
     features: ["Wide Spaces", "Central Living", "Modern Design", "Dual Suites"],
+    certifiedBuildPercent: 25,
   },
   {
     id: "finished-redwood",
@@ -141,6 +150,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 3,
     bathrooms: 2,
     features: ["Loft", "Rich Wood Finishes", "Open Living", "California Cool"],
+    certifiedBuildPercent: 23,
   },
   {
     id: "finished-howlridge",
@@ -155,6 +165,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 3,
     bathrooms: 2,
     features: ["Loft", "Designer Finishes", "Premium Choice", "Expansive Interiors"],
+    certifiedBuildPercent: 25,
   },
   {
     id: "custom-tiny-home",
@@ -168,6 +179,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 1,
     bathrooms: 1,
     features: ["Custom Design", "Your Specifications", "Personalized Layout"],
+    certifiedBuildPercent: 22,
   },
 
   // Cabin Shells
@@ -182,6 +194,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 1,
     bathrooms: 1,
     features: ["Loft space", "Shell structure", "Ready for finishing"],
+    certifiedBuildPercent: 20,
   },
   {
     id: "shell-aspen",
@@ -194,6 +207,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 1,
     bathrooms: 1,
     features: ["Loft space", "Shell structure", "Ready for finishing"],
+    certifiedBuildPercent: 21,
   },
   {
     id: "shell-denali",
@@ -206,6 +220,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 1,
     bathrooms: 1,
     features: ["Compact design", "Shell structure", "Ready for finishing"],
+    certifiedBuildPercent: 20,
   },
   {
     id: "shell-willowbend",
@@ -218,6 +233,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 1,
     bathrooms: 1,
     features: ["Spacious layout", "Shell structure", "Ready for finishing"],
+    certifiedBuildPercent: 22,
   },
   {
     id: "shell-pinehaven",
@@ -230,6 +246,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 2,
     bathrooms: 1,
     features: ["Two bedrooms", "Shell structure", "Ready for finishing"],
+    certifiedBuildPercent: 23,
   },
   {
     id: "shell-highridge",
@@ -242,6 +259,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 2,
     bathrooms: 2,
     features: ["Loft space", "Dual bathrooms", "Shell structure", "Ready for finishing"],
+    certifiedBuildPercent: 24,
   },
   {
     id: "shell-evergreen",
@@ -254,6 +272,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 2,
     bathrooms: 2,
     features: ["Large layout", "Dual bathrooms", "Shell structure", "Ready for finishing"],
+    certifiedBuildPercent: 25,
   },
   {
     id: "shell-stonebrook",
@@ -266,6 +285,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 3,
     bathrooms: 2,
     features: ["Loft space", "Three bedrooms", "Shell structure", "Ready for finishing"],
+    certifiedBuildPercent: 23,
   },
   {
     id: "shell-summitview",
@@ -278,6 +298,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 2,
     bathrooms: 2,
     features: ["Wide layout", "Dual bathrooms", "Shell structure", "Ready for finishing"],
+    certifiedBuildPercent: 25,
   },
   {
     id: "shell-redwood",
@@ -290,6 +311,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 3,
     bathrooms: 2,
     features: ["Loft space", "Three bedrooms", "Shell structure", "Ready for finishing"],
+    certifiedBuildPercent: 24,
   },
   {
     id: "shell-howlridge",
@@ -302,6 +324,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 3,
     bathrooms: 2,
     features: ["Loft space", "Three bedrooms", "Shell structure", "Ready for finishing"],
+    certifiedBuildPercent: 25,
   },
   {
     id: "shell-custom",
@@ -314,79 +337,8 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 0,
     bathrooms: 0,
     features: ["Custom design", "Your specifications", "Shell structure", "Ready for finishing"],
+    certifiedBuildPercent: 20,
   },
-
-  // Sheds
-  // {
-  //   id: "economy-utility-shed",
-  //   name: "Economy Utility Shed",
-  //   basePrice: 3500,
-  //   maxPrice: 8000,
-  //   productType: "sheds",
-  //   description: "Basic utility shed for storage needs",
-  //   baseDimensions: { width: 8, length: 12, height: 8 },
-  //   squareFootage: 96,
-  //   bedrooms: 0,
-  //   bathrooms: 0,
-  //   features: ["4x6 treated skids", "LP SmartSiding", "Double wood doors", "30-year shingles"],
-  //   image: "/placeholder.svg?height=200&width=300&text=Economy+Utility+Shed",
-  // },
-  // {
-  //   id: "standard-utility-shed",
-  //   name: "Standard Utility Shed",
-  //   basePrice: 4200,
-  //   maxPrice: 9500,
-  //   productType: "sheds",
-  //   description: "Enhanced utility shed with better features",
-  //   baseDimensions: { width: 10, length: 12, height: 8 },
-  //   squareFootage: 120,
-  //   bedrooms: 0,
-  //   bathrooms: 0,
-  //   features: ["Treated floor system", "LP SmartSiding", "Double wood doors", "Windows available"],
-  //   image: "/placeholder.svg?height=200&width=300&text=Standard+Utility+Shed",
-  // },
-  // {
-  //   id: "lofted-barn-shed",
-  //   name: "Lofted Barn Shed",
-  //   basePrice: 5500,
-  //   maxPrice: 12000,
-  //   productType: "sheds",
-  //   description: "Barn-style shed with loft storage space",
-  //   baseDimensions: { width: 12, length: 16, height: 10 },
-  //   squareFootage: 192,
-  //   bedrooms: 0,
-  //   bathrooms: 0,
-  //   features: ["4-foot loft", "Gambrel roof", "LP SmartSiding", "Double doors", "Loft ladder"],
-  //   image: "/placeholder.svg?height=200&width=300&text=Lofted+Barn+Shed",
-  // },
-  // {
-  //   id: "utility-garage",
-  //   name: "Utility Garage",
-  //   basePrice: 6800,
-  //   maxPrice: 15000,
-  //   productType: "sheds",
-  //   description: "Garage-style building for vehicles and storage",
-  //   baseDimensions: { width: 12, length: 20, height: 9 },
-  //   squareFootage: 240,
-  //   bedrooms: 0,
-  //   bathrooms: 0,
-  //   features: ["Overhead door ready", "Concrete pad ready", "Electrical ready", "Windows available"],
-  //   image: "/placeholder.svg?height=200&width=300&text=Utility+Garage",
-  // },
-  // {
-  //   id: "side-lofted-barn",
-  //   name: "Side Lofted Barn",
-  //   basePrice: 5800,
-  //   maxPrice: 13000,
-  //   productType: "sheds",
-  //   description: "Lofted barn with side door configuration",
-  //   baseDimensions: { width: 12, length: 20, height: 10 },
-  //   squareFootage: 240,
-  //   bedrooms: 0,
-  //   bathrooms: 0,
-  //   features: ["Side loft access", "Gambrel roof", "LP SmartSiding", "Multiple door options"],
-  //   image: "/placeholder.svg?height=200&width=300&text=Side+Lofted+Barn",
-  // },
 
   // Animal Shelters
   {
@@ -402,6 +354,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bathrooms: 0,
     features: ["Open front design", "Treated posts", "Metal roofing", "Concrete ready"],
     image: "/placeholder.svg?height=200&width=300&text=Loafing+Shed",
+    certifiedBuildPercent: 15,
   },
   {
     id: "horse-barn",
@@ -416,6 +369,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bathrooms: 0,
     features: ["Horse stalls", "Tack room", "Feed storage", "Hay loft", "Concrete ready"],
     image: "/placeholder.svg?height=200&width=300&text=Horse+Barn",
+    certifiedBuildPercent: 18,
   },
 
   // Partials - Cabin Models
@@ -430,6 +384,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 1,
     bathrooms: 1,
     features: ["Loft space", "Partial finishing", "Ready for completion"],
+    certifiedBuildPercent: 21,
   },
   {
     id: "partial-aspen",
@@ -442,6 +397,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 1,
     bathrooms: 1,
     features: ["Loft space", "Partial finishing", "Ready for completion"],
+    certifiedBuildPercent: 22,
   },
   {
     id: "partial-denali",
@@ -454,6 +410,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 1,
     bathrooms: 1,
     features: ["Compact design", "Partial finishing", "Ready for completion"],
+    certifiedBuildPercent: 20,
   },
   {
     id: "partial-willowbend",
@@ -466,6 +423,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 1,
     bathrooms: 1,
     features: ["Spacious layout", "Partial finishing", "Ready for completion"],
+    certifiedBuildPercent: 23,
   },
   {
     id: "partial-pinehaven",
@@ -478,6 +436,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 2,
     bathrooms: 1,
     features: ["Two bedrooms", "Partial finishing", "Ready for completion"],
+    certifiedBuildPercent: 24,
   },
   {
     id: "partial-highridge",
@@ -490,6 +449,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 2,
     bathrooms: 2,
     features: ["Loft space", "Dual bathrooms", "Partial finishing", "Ready for completion"],
+    certifiedBuildPercent: 25,
   },
   {
     id: "partial-evergreen",
@@ -502,6 +462,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 2,
     bathrooms: 2,
     features: ["Large layout", "Dual bathrooms", "Partial finishing", "Ready for completion"],
+    certifiedBuildPercent: 25,
   },
   {
     id: "partial-stonebrook",
@@ -514,6 +475,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 3,
     bathrooms: 2,
     features: ["Loft space", "Three bedrooms", "Partial finishing", "Ready for completion"],
+    certifiedBuildPercent: 24,
   },
   {
     id: "partial-summitview",
@@ -526,6 +488,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 2,
     bathrooms: 2,
     features: ["Wide layout", "Dual bathrooms", "Partial finishing", "Ready for completion"],
+    certifiedBuildPercent: 25,
   },
   {
     id: "partial-redwood",
@@ -538,6 +501,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 3,
     bathrooms: 2,
     features: ["Loft space", "Three bedrooms", "Partial finishing", "Ready for completion"],
+    certifiedBuildPercent: 24,
   },
   {
     id: "partial-howlridge",
@@ -550,6 +514,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 3,
     bathrooms: 2,
     features: ["Loft space", "Three bedrooms", "Partial finishing", "Ready for completion"],
+    certifiedBuildPercent: 25,
   },
   {
     id: "partial-custom",
@@ -562,6 +527,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 0,
     bathrooms: 0,
     features: ["Custom design", "Your specifications", "Partial finishing", "Ready for completion"],
+    certifiedBuildPercent: 20,
   },
 ]
 
@@ -573,7 +539,7 @@ export const availableOptions = [
     name: "Double Wood Door",
     price: 200,
     category: "doors",
-    productTypes: ["sheds", "cabin-shells", "animal-shelters"],
+    productTypes: ["cabin-shells", "animal-shelters"],
     description: "Upgrade to double wood doors for wider access",
   },
   {
@@ -581,7 +547,7 @@ export const availableOptions = [
     name: "Single Wood Door",
     price: 150,
     category: "doors",
-    productTypes: ["sheds", "cabin-shells"],
+    productTypes: ["cabin-shells"],
     description: "Standard single wood door",
   },
   {
@@ -589,7 +555,7 @@ export const availableOptions = [
     name: "20x30 Window",
     price: 100,
     category: "windows",
-    productTypes: ["sheds", "cabin-shells", "animal-shelters"],
+    productTypes: ["cabin-shells", "animal-shelters"],
     description: "Standard shed window for natural light",
   },
   {
@@ -597,7 +563,7 @@ export const availableOptions = [
     name: "30x30 Window",
     price: 150,
     category: "windows",
-    productTypes: ["sheds", "cabin-shells", "animal-shelters"],
+    productTypes: ["cabin-shells", "animal-shelters"],
     description: "Large window for maximum light",
   },
   {
@@ -605,7 +571,7 @@ export const availableOptions = [
     name: "Basic Electrical Package",
     price: 800,
     category: "electrical",
-    productTypes: ["sheds", "cabin-shells"],
+    productTypes: ["cabin-shells"],
     description: "Basic electrical with outlets and lights",
   },
   {
@@ -613,7 +579,7 @@ export const availableOptions = [
     name: "Wall Insulation",
     price: 500,
     category: "insulation",
-    productTypes: ["sheds", "cabin-shells"],
+    productTypes: ["cabin-shells"],
     description: "R-13 fiberglass insulation for walls",
   },
   {
@@ -621,7 +587,7 @@ export const availableOptions = [
     name: "40-Year Metal Roof",
     price: 800,
     category: "roofing",
-    productTypes: ["sheds", "cabin-shells", "animal-shelters"],
+    productTypes: ["cabin-shells", "animal-shelters"],
     description: "Upgrade to premium metal roofing",
   },
 ]

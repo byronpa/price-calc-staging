@@ -33,6 +33,7 @@ export interface ProductModel {
   bathrooms: number
   features: string[]
   image?: string
+  certifiedBuildPercent?: number // Add certified build percentage per model
 }
 
 export interface BuildingDimensions {
@@ -57,6 +58,7 @@ export interface QuoteOption {
   selected: boolean
   description?: string
   quantity?: number // Add quantity field
+  isPlumbingOption?: boolean // Add flag to identify plumbing options
 }
 
 export interface DeliveryOption {
@@ -74,6 +76,10 @@ export interface PricingDetails {
   deliveryPrice: number
   onsiteFee?: number
   onsiteFeePercent?: number
+  certifiedBuildFee?: number // Add certified build fee
+  certifiedBuildPercent?: number // Add certified build percentage
+  rushBuildFee?: number // Add rush build fee
+  rushBuildPercent?: number // Add rush build percentage
   taxRate: number
   taxAmount: number
   total: number
@@ -131,6 +137,10 @@ export interface Quote {
     deliveryPrice: number
     onsiteFee?: number
     onsiteFeePercent?: number
+    certifiedBuildFee?: number
+    certifiedBuildPercent?: number
+    rushBuildFee?: number
+    rushBuildPercent?: number
     total: number
   }
   rto: {
@@ -143,6 +153,9 @@ export interface Quote {
   }
   notes?: string
   estimateCloseDate?: string // Add this field
+  buildType?: "fully-finished" | "partial" | "shell" // Add build type
+  certifiedBuild?: boolean // Add certified build flag
+  rushBuild?: boolean // Add rush build flag
 }
 
 export interface WorkOrder extends Quote {
@@ -182,6 +195,10 @@ export interface QuoteState {
     deliveryPrice: number
     onsiteFee?: number
     onsiteFeePercent?: number
+    certifiedBuildFee?: number
+    certifiedBuildPercent?: number
+    rushBuildFee?: number
+    rushBuildPercent?: number
     total: number
   } | null
   rto: {
@@ -194,6 +211,9 @@ export interface QuoteState {
   } | null
   notes?: string
   estimateCloseDate?: string // Add this field
+  buildType?: "fully-finished" | "partial" | "shell" // Add build type
+  certifiedBuild?: boolean // Add certified build flag
+  rushBuild?: boolean // Add rush build flag
 }
 
 export type QuoteAction =
@@ -208,4 +228,7 @@ export type QuoteAction =
   | { type: "SET_RTO"; payload: QuoteState["rto"] }
   | { type: "SET_NOTES"; payload: string }
   | { type: "SET_ESTIMATE_CLOSE_DATE"; payload: string } // Add this action
+  | { type: "SET_BUILD_TYPE"; payload: "fully-finished" | "partial" | "shell" } // Add build type action
+  | { type: "SET_CERTIFIED_BUILD"; payload: boolean } // Add certified build action
+  | { type: "SET_RUSH_BUILD"; payload: boolean } // Add rush build action
   | { type: "RESET" }

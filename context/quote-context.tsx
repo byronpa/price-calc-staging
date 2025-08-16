@@ -26,7 +26,10 @@ interface QuoteState {
   pricing: Partial<PricingDetails>
   rto: Partial<RTODetails>
   notes: string
-  estimateCloseDate: string // Add this new field
+  estimateCloseDate: string
+  buildType: "fully-finished" | "partial" | "shell" // Add build type
+  certifiedBuild: boolean // Add certified build flag
+  rushBuild: boolean // Add rush build flag
 }
 
 type QuoteAction =
@@ -41,7 +44,10 @@ type QuoteAction =
   | { type: "SET_PRICING"; payload: Partial<PricingDetails> }
   | { type: "SET_RTO"; payload: Partial<RTODetails> }
   | { type: "SET_NOTES"; payload: string }
-  | { type: "SET_ESTIMATE_CLOSE_DATE"; payload: string } // Add this new action
+  | { type: "SET_ESTIMATE_CLOSE_DATE"; payload: string }
+  | { type: "SET_BUILD_TYPE"; payload: "fully-finished" | "partial" | "shell" } // Add build type action
+  | { type: "SET_CERTIFIED_BUILD"; payload: boolean } // Add certified build action
+  | { type: "SET_RUSH_BUILD"; payload: boolean } // Add rush build action
   | { type: "RESET_QUOTE" }
 
 const initialState: QuoteState = {
@@ -56,7 +62,10 @@ const initialState: QuoteState = {
   pricing: {},
   rto: { enabled: false },
   notes: "",
-  estimateCloseDate: "", // Add this new field
+  estimateCloseDate: "",
+  buildType: "fully-finished", // Default to fully finished
+  certifiedBuild: false, // Default to false
+  rushBuild: false, // Default to false
 }
 
 function quoteReducer(state: QuoteState, action: QuoteAction): QuoteState {
@@ -85,6 +94,12 @@ function quoteReducer(state: QuoteState, action: QuoteAction): QuoteState {
       return { ...state, notes: action.payload }
     case "SET_ESTIMATE_CLOSE_DATE":
       return { ...state, estimateCloseDate: action.payload }
+    case "SET_BUILD_TYPE":
+      return { ...state, buildType: action.payload, options: [] } // Clear options when build type changes
+    case "SET_CERTIFIED_BUILD":
+      return { ...state, certifiedBuild: action.payload }
+    case "SET_RUSH_BUILD":
+      return { ...state, rushBuild: action.payload }
     case "RESET_QUOTE":
       // Preserve salesRep so they don't have to re-select after a reset
       return { ...initialState, salesRep: state.salesRep }

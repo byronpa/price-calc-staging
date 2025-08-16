@@ -10,7 +10,7 @@ import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Calculator, Truck, Home, CreditCard, AlertCircle, Wrench } from "lucide-react"
+import { Calculator, Truck, Home, CreditCard, AlertCircle, Wrench, Award, Zap } from "lucide-react"
 
 // Tax rates by state
 const TAX_RATES: Record<string, number> = {
@@ -35,6 +35,8 @@ export function PricingStep() {
   const [taxRate, setTaxRate] = useState(0)
   const [includeOnsiteFee, setIncludeOnsiteFee] = useState(false)
   const [onsiteFeePercent, setOnsiteFeePercent] = useState(10)
+  const [certifiedBuild, setCertifiedBuild] = useState(state.certifiedBuild || false)
+  const [rushBuild, setRushBuild] = useState(state.rushBuild || false)
 
   // Get tax rate for customer's state
   const getTaxRate = () => {
@@ -55,7 +57,7 @@ export function PricingStep() {
     const productType = state.product.productType
 
     // RTO available for barns, sheds, loafing sheds, shells, and partials (without plumbing)
-    if (["sheds", "cabin-shells", "partials"].includes(productType)) {
+    if (["cabin-shells", "partials"].includes(productType)) {
       // For partials, check if plumbing options are selected
       if (productType === "partials") {
         const hasPlumbing = state.options?.some(
@@ -100,9 +102,7 @@ export function PricingStep() {
       basePrice = Math.round(basePrice * sizeMultiplier)
     }
 
-    const optionsTotal = state.options?.reduce((sum, option) => sum + (option.price || 0), 0) || 0
-
-    return basePrice + optionsTotal
+    return basePrice
   }
 
   // Calculate delivery price based on updated distance rules
@@ -115,67 +115,55 @@ export function PricingStep() {
   const calculateOnsiteFee = () => {
     if (!includeOnsiteFee) return 0
     const basePrice = calculateBasePrice()
-    return Math.round(basePrice * (onsiteFeePercent / 100))
+    const optionsTotal = state.options?.reduce((sum, option) => sum + (option.price || 0), 0) || 0
+    return Math.round((basePrice + optionsTotal) * (onsiteFeePercent / 100))
   }
 
   // Calculate discount amount - only apply to base product price
   const calculateDiscountAmount = () => {
-    if (!state.product) return 0
-
-    let basePrice = state.product.basePrice || 0
-
-    // Apply dimension multiplier if dimensions are customized
-    if (state.dimensions && state.product.baseDimensions) {
-      const baseSqFt = state.product.baseDimensions.width * state.product.baseDimensions.length
-      const currentSqFt =
-        (state.dimensions.width || state.product.baseDimensions.width) *
-        (state.dimensions.length || state.product.baseDimensions.length)
-      const sizeMultiplier = baseSqFt > 0 ? currentSqFt / baseSqFt : 1
-      basePrice = Math.round(basePrice * sizeMultiplier)
-    }
-
+    const basePrice = calculateBasePrice()
     // Only apply discount to base building price, not options
     return Math.round(basePrice * (discountPercent / 100))
   }
 
   // Calculate subtotal (base price with discount + options)
   const calculateSubtotal = () => {
-    if (!state.product) return 0
-
-    let basePrice = state.product.basePrice || 0
-
-    // Apply dimension multiplier if dimensions are customized
-    if (state.dimensions && state.product.baseDimensions) {
-      const baseSqFt = state.product.baseDimensions.width * state.product.baseDimensions.length
-      const currentSqFt =
-        (state.dimensions.width || state.product.baseDimensions.width) *
-        (state.dimensions.length || state.product.baseDimensions.length)
-      const sizeMultiplier = baseSqFt > 0 ? currentSqFt / baseSqFt : 1
-      basePrice = Math.round(basePrice * sizeMultiplier)
-    }
-
-    // Apply discount only to base price
+    const basePrice = calculateBasePrice()
     const discountedBasePrice = basePrice - calculateDiscountAmount()
-
-    // Add options at full price (no discount on options)
     const optionsTotal = state.options?.reduce((sum, option) => sum + (option.price || 0), 0) || 0
-
     return discountedBasePrice + optionsTotal
+  }
+
+  // Calculate certified build fee
+  const calculateCertifiedBuildFee = () => {
+    if (!certifiedBuild || !state.product?.certifiedBuildPercent) return 0
+    const subtotal = calculateSubtotal()
+    return Math.round(subtotal * (state.product.certifiedBuildPercent / 100))
+  }
+
+  // Calculate rush build fee
+  const calculateRushBuildFee = () => {
+    if (!rushBuild) return 0
+    const subtotalWithCertified = calculateSubtotal() + calculateCertifiedBuildFee()
+    const rushPercent = 11 // Default 11% for rush build
+    return Math.round(subtotalWithCertified * (rushPercent / 100))
   }
 
   // Calculate tax amount - ONLY on taxable items (excludes delivery and onsite fee)
   const calculateTaxAmount = () => {
-    const taxableAmount = calculateSubtotal() // Only base building + options are taxable
+    const taxableAmount = calculateSubtotal() + calculateCertifiedBuildFee() + calculateRushBuildFee()
     return Math.round(taxableAmount * (taxRate / 100))
   }
 
   // Calculate total
   const calculateTotal = () => {
     const subtotal = calculateSubtotal()
+    const certifiedFee = calculateCertifiedBuildFee()
+    const rushFee = calculateRushBuildFee()
     const delivery = calculateDeliveryPrice() // Non-taxable
     const onsiteFee = calculateOnsiteFee() // Non-taxable
     const tax = calculateTaxAmount() // Only on taxable items
-    return subtotal + delivery + onsiteFee + tax - downPayment
+    return subtotal + certifiedFee + rushFee + delivery + onsiteFee + tax - downPayment
   }
 
   // Calculate monthly payment for rent-to-own
@@ -212,6 +200,16 @@ export function PricingStep() {
     setDiscountPercent(Math.min(value, maxDiscount))
   }
 
+  const handleCertifiedBuildChange = (checked: boolean) => {
+    setCertifiedBuild(checked)
+    dispatch({ type: "SET_CERTIFIED_BUILD", payload: checked })
+  }
+
+  const handleRushBuildChange = (checked: boolean) => {
+    setRushBuild(checked)
+    dispatch({ type: "SET_RUSH_BUILD", payload: checked })
+  }
+
   const handleNext = () => {
     dispatch({
       type: "SET_PRICING",
@@ -222,6 +220,10 @@ export function PricingStep() {
         deliveryPrice: calculateDeliveryPrice(),
         onsiteFee: calculateOnsiteFee(),
         onsiteFeePercent: includeOnsiteFee ? onsiteFeePercent : 0,
+        certifiedBuildFee: calculateCertifiedBuildFee(),
+        certifiedBuildPercent: certifiedBuild ? state.product?.certifiedBuildPercent : 0,
+        rushBuildFee: calculateRushBuildFee(),
+        rushBuildPercent: rushBuild ? 11 : 0,
         taxRate: taxRate,
         taxAmount: calculateTaxAmount(),
         total: calculateTotal(),
@@ -285,14 +287,20 @@ export function PricingStep() {
           {state.product && (
             <div className="flex justify-between items-center">
               <span className="stellar-body">
-                {state.product.name}
+                {state.product.name} (
+                {state.buildType === "fully-finished"
+                  ? "Fully Finished"
+                  : state.buildType === "partial"
+                    ? "Partial Build"
+                    : "Shell Only"}
+                )
                 {state.dimensions && (
                   <span className="text-wv-gray ml-2">
                     ({state.dimensions.width || 0}' × {state.dimensions.length || 0}')
                   </span>
                 )}
               </span>
-              <span className="stellar-subheading">${(state.product.basePrice || 0).toLocaleString()}</span>
+              <span className="stellar-subheading">${calculateBasePrice().toLocaleString()}</span>
             </div>
           )}
 
@@ -308,6 +316,56 @@ export function PricingStep() {
               ))}
             </div>
           )}
+
+          <Separator />
+
+          {/* Certified Build Checkbox */}
+          <div className="space-y-3">
+            <div className="flex items-center space-x-2">
+              <Award className="w-4 h-4" />
+              <Label>Certified Build</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Checkbox id="certified-build" checked={certifiedBuild} onCheckedChange={handleCertifiedBuildChange} />
+              <Label htmlFor="certified-build">
+                Certified Build (+{state.product?.certifiedBuildPercent || 22}% of subtotal)
+              </Label>
+            </div>
+            {certifiedBuild && (
+              <div className="flex justify-between items-center">
+                <span className="stellar-body">
+                  Certified Build Fee ({state.product?.certifiedBuildPercent || 22}%):
+                </span>
+                <span className="stellar-subheading">${calculateCertifiedBuildFee().toLocaleString()}</span>
+              </div>
+            )}
+            <Badge variant="secondary" className="text-blue-600">
+              Certified builds meet enhanced quality standards
+            </Badge>
+          </div>
+
+          <Separator />
+
+          {/* Rush Build Checkbox */}
+          <div className="space-y-3">
+            <div className="flex items-center space-x-2">
+              <Zap className="w-4 h-4" />
+              <Label>Rush Build/Delivery</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Checkbox id="rush-build" checked={rushBuild} onCheckedChange={handleRushBuildChange} />
+              <Label htmlFor="rush-build">Rush Build/Delivery (+11% of subtotal after certified build)</Label>
+            </div>
+            {rushBuild && (
+              <div className="flex justify-between items-center">
+                <span className="stellar-body">Rush Build/Delivery Fee (11%):</span>
+                <span className="stellar-subheading">${calculateRushBuildFee().toLocaleString()}</span>
+              </div>
+            )}
+            <Badge variant="secondary" className="text-orange-600">
+              Expedited build and delivery timeline
+            </Badge>
+          </div>
 
           <Separator />
 
@@ -369,7 +427,7 @@ export function PricingStep() {
                     max="25"
                     className="w-20"
                   />
-                  <span className="stellar-body">% of building price</span>
+                  <span className="stellar-body">% of building + options price</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="stellar-body">Onsite Fee ({onsiteFeePercent}% - Non-Taxable):</span>
@@ -403,7 +461,7 @@ export function PricingStep() {
               Default rate for {state.customer.state || "TX"}: {getTaxRate()}%
             </Badge>
             <Badge variant="secondary" className="text-amber-600">
-              Tax applies only to building + options (not delivery or onsite fees)
+              Tax applies to building + options + certified + rush fees (not delivery or onsite fees)
             </Badge>
           </div>
 
@@ -426,10 +484,13 @@ export function PricingStep() {
             </div>
             {discountPercent > 0 && (
               <div className="flex justify-between items-center text-green-600">
-                <span className="stellar-body">Discount ({discountPercent}%):</span>
+                <span className="stellar-body">Discount ({discountPercent}% on base price only):</span>
                 <span className="stellar-subheading">-${calculateDiscountAmount().toLocaleString()}</span>
               </div>
             )}
+            <Badge variant="secondary" className="text-amber-600">
+              Discount applies only to base building price, not options or fees
+            </Badge>
           </div>
 
           <Separator />
@@ -438,21 +499,7 @@ export function PricingStep() {
           <div className="space-y-2">
             <div className="flex justify-between">
               <span className="stellar-body">Base Building Price:</span>
-              <span className="stellar-subheading">
-                ${(() => {
-                  if (!state.product) return 0
-                  let basePrice = state.product.basePrice || 0
-                  if (state.dimensions && state.product.baseDimensions) {
-                    const baseSqFt = state.product.baseDimensions.width * state.product.baseDimensions.length
-                    const currentSqFt =
-                      (state.dimensions.width || state.product.baseDimensions.width) *
-                      (state.dimensions.length || state.product.baseDimensions.length)
-                    const sizeMultiplier = baseSqFt > 0 ? currentSqFt / baseSqFt : 1
-                    basePrice = Math.round(basePrice * sizeMultiplier)
-                  }
-                  return basePrice.toLocaleString()
-                })()}
-              </span>
+              <span className="stellar-subheading">${calculateBasePrice().toLocaleString()}</span>
             </div>
             {state.options && state.options.length > 0 && (
               <div className="flex justify-between">
@@ -469,9 +516,23 @@ export function PricingStep() {
               </div>
             )}
             <div className="flex justify-between">
-              <span className="stellar-body">Subtotal (Taxable):</span>
+              <span className="stellar-body">Subtotal (Before Fees):</span>
               <span className="stellar-subheading">${calculateSubtotal().toLocaleString()}</span>
             </div>
+            {certifiedBuild && (
+              <div className="flex justify-between">
+                <span className="stellar-body">
+                  Certified Build Fee ({state.product?.certifiedBuildPercent || 22}%):
+                </span>
+                <span className="stellar-subheading">${calculateCertifiedBuildFee().toLocaleString()}</span>
+              </div>
+            )}
+            {rushBuild && (
+              <div className="flex justify-between">
+                <span className="stellar-body">Rush Build/Delivery Fee (11%):</span>
+                <span className="stellar-subheading">${calculateRushBuildFee().toLocaleString()}</span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="stellar-body">Delivery (Non-Taxable):</span>
               <span className="stellar-subheading">${calculateDeliveryPrice().toLocaleString()}</span>
@@ -560,7 +621,14 @@ export function PricingStep() {
               onChange={(e) => setDownPayment(Number(e.target.value))}
               placeholder="Enter down payment amount"
               min="0"
-              max={calculateSubtotal() + calculateDeliveryPrice() + calculateOnsiteFee() + calculateTaxAmount()}
+              max={
+                calculateSubtotal() +
+                calculateCertifiedBuildFee() +
+                calculateRushBuildFee() +
+                calculateDeliveryPrice() +
+                calculateOnsiteFee() +
+                calculateTaxAmount()
+              }
             />
           </div>
 
