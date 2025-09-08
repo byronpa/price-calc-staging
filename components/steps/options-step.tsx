@@ -1,6 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import type React from "react"
+
+import { useState, useEffect } from "react"
 import { useQuote } from "@/context/quote-context"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -8,8 +10,9 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
+import { Progress } from "@/components/ui/progress"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
-import { Settings } from "lucide-react"
+import { Settings, Upload, Download, AlertCircle, CheckCircle, FileText, X, Loader2 } from "lucide-react"
 import { tinyHomeOptions, calculateTinyHomeOptionPrice } from "@/data/tiny-home-options"
 import { shedOptions, calculateShedOptionPrice } from "@/data/shed-options"
 import { cabinShellOptions, calculateCabinShellOptionPrice } from "@/data/cabin-shell-options"
@@ -17,6 +20,12 @@ import { partialsOptions, calculatePartialsOptionPrice } from "@/data/partials-o
 import type { QuoteOption } from "@/types/quote"
 import type { CheckedState } from "@radix-ui/react-checkbox"
 import { wvbColors, colorsByCategory, defaultColorSelections } from "@/data/color-options"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import {
+  calculateOptionPrice as calculateDbOptionPrice,
+  getDefaultQuantity as getDbDefaultQuantity,
+  supportsQuantityInput as dbSupportsQuantityInput,
+} from "@/lib/option-calculations"
 
 export function OptionsStep() {
   const { state, dispatch } = useQuote()
@@ -29,6 +38,53 @@ export function OptionsStep() {
     siding: defaultColorSelections.siding,
     trim: defaultColorSelections.trim,
   })
+
+  // CSV Upload States
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [isUploading, setIsUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState(0)
+  const [uploadStatus, setUploadStatus] = useState("")
+  const [uploadResult, setUploadResult] = useState<{
+    success: boolean
+    message: string
+    stats?: any
+    updates?: any[]
+    notFound?: string[]
+    errors?: string[]
+  } | null>(null)
+
+  // Database States
+  const [dbOptions, setDbOptions] = useState<any[]>([])
+  const [useDatabase, setUseDatabase] = useState(false)
+  const [isLoadingOptions, setIsLoadingOptions] = useState(false)
+
+  useEffect(() => {
+    const loadOptionsFromDatabase = async () => {
+      if (!state.product?.productType) return
+
+      setIsLoadingOptions(true)
+      try {
+        const response = await fetch(`/api/options?productType=${state.product.productType}`)
+        const data = await response.json()
+
+        if (data.success && data.options.length > 0) {
+          setDbOptions(data.options)
+          setUseDatabase(true)
+          console.log(`Loaded ${data.options.length} options from database for ${state.product.productType}`)
+        } else {
+          console.log("No database options found, using static data")
+          setUseDatabase(false)
+        }
+      } catch (error) {
+        console.error("Error loading options from database:", error)
+        setUseDatabase(false)
+      } finally {
+        setIsLoadingOptions(false)
+      }
+    }
+
+    loadOptionsFromDatabase()
+  }, [state.product?.productType])
 
   // Options that don't support quantity multiplication (one-time or fixed options)
   const fixedQuantityOptions = [
@@ -227,32 +283,35 @@ export function OptionsStep() {
 
     let options: any[] = []
 
-    switch (state.product.productType) {
-      case "tiny-homes":
-        options = tinyHomeOptions
-        break
-      case "sheds":
-        options = shedOptions
-        break
-      case "cabin-shells":
-        options = cabinShellOptions
-        break
-      case "partials":
-        options = partialsOptions
-        break
-      default:
-        return []
+    if (useDatabase && dbOptions.length > 0) {
+      // Use database options
+      options = dbOptions.filter((option) => option.productType === state.product?.productType)
+    } else {
+      // Use static options as fallback
+      switch (state.product.productType) {
+        case "tiny-homes":
+          options = tinyHomeOptions
+          break
+        case "sheds":
+          options = shedOptions
+          break
+        case "cabin-shells":
+          options = cabinShellOptions
+          break
+        case "partials":
+          options = partialsOptions
+          break
+        default:
+          return []
+      }
     }
 
     // Filter options based on build type
     if (state.buildType === "shell") {
-      // Shell builds have no options
       return []
     } else if (state.buildType === "partial") {
-      // Partial builds exclude plumbing options
       options = options.filter((option) => !plumbingOptions.includes(option.id))
     }
-    // Fully finished builds get all options
 
     return options
   }
@@ -286,11 +345,35 @@ export function OptionsStep() {
 
   // Check if an option supports quantity input
   const supportsQuantityInput = (optionId: string) => {
+    if (useDatabase && dbOptions.length > 0) {
+      const dbOption = dbOptions.find((o) => o.id === optionId)
+      if (dbOption) {
+        return dbSupportsQuantityInput(dbOption)
+      }
+    }
     return !fixedQuantityOptions.includes(optionId) && !calculatedOptions.includes(optionId)
   }
 
   // Calculate price for an option with proper multiplication
   const calculateOptionPrice = (option: QuoteOption, quantity = 1) => {
+    if (useDatabase && dbOptions.length > 0) {
+      // Use database option calculation
+      const dbOption = dbOptions.find((o) => o.id === option.id)
+      if (dbOption) {
+        const dimensions =
+          state.dimensions?.width && state.dimensions?.length && state.dimensions?.wallHeight
+            ? {
+                width: state.dimensions.width,
+                length: state.dimensions.length,
+                wallHeight: state.dimensions.wallHeight,
+              }
+            : undefined
+
+        return calculateDbOptionPrice(dbOption, quantity, dimensions, customParameters)
+      }
+    }
+
+    // Fallback to original calculation logic
     const originalOption = availableOptions.find((o) => o.id === option.id)
     if (!originalOption) return option.price || 0
 
@@ -303,10 +386,8 @@ export function OptionsStep() {
           }
         : undefined
 
-    // For calculated options (sqft, linft), don't multiply by quantity
     const effectiveQuantity = calculatedOptions.includes(option.id) ? quantity : quantity
 
-    // Use the appropriate calculation function based on product type
     switch (state.product?.productType) {
       case "tiny-homes":
         return calculateTinyHomeOptionPrice(originalOption as any, effectiveQuantity, dimensions)
@@ -325,6 +406,128 @@ export function OptionsStep() {
       default:
         return (option.price || 0) * effectiveQuantity
     }
+  }
+
+  // Handle file selection
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (file && file.name.endsWith(".csv")) {
+      setSelectedFile(file)
+      setUploadResult(null) // Clear previous results
+      setUploadProgress(0)
+      setUploadStatus("")
+    } else if (file) {
+      setUploadResult({
+        success: false,
+        message: "Please select a valid CSV file",
+      })
+    }
+    // Clear the input value to allow selecting the same file again
+    event.target.value = ""
+  }
+
+  // Handle CSV upload and update with progress tracking
+  const handleUpdatePrices = async () => {
+    if (!selectedFile) return
+
+    setIsUploading(true)
+    setUploadResult(null)
+    setUploadProgress(0)
+    setUploadStatus("Preparing to process CSV file...")
+
+    try {
+      const formData = new FormData()
+      formData.append("csvFile", selectedFile)
+
+      setUploadStatus("Uploading and parsing CSV file...")
+      setUploadProgress(20)
+
+      const response = await fetch("/api/options/upload-csv", {
+        method: "POST",
+        body: formData,
+      })
+
+      setUploadStatus("Processing CSV data...")
+      setUploadProgress(50)
+
+      const result = await response.json()
+
+      setUploadStatus("Updating database...")
+      setUploadProgress(80)
+
+      setUploadResult(result)
+
+      if (result.success) {
+        setUploadStatus("Refreshing options data...")
+        setUploadProgress(90)
+
+        // Reload options from database to get updated prices
+        const optionsResponse = await fetch(`/api/options?productType=${state.product?.productType}`)
+        const optionsData = await optionsResponse.json()
+
+        if (optionsData.success) {
+          setDbOptions(optionsData.options)
+          setUseDatabase(true)
+
+          // Recalculate selected options with new prices
+          const updatedSelectedOptions = selectedOptions.map((selectedOption) => {
+            const updatedDbOption = optionsData.options.find((opt: any) => opt.id === selectedOption.id)
+            if (updatedDbOption) {
+              const quantity = selectedOption.quantity || 1
+              const newPrice = calculateDbOptionPrice(
+                updatedDbOption,
+                quantity,
+                state.dimensions?.width && state.dimensions?.length && state.dimensions?.wallHeight
+                  ? {
+                      width: state.dimensions.width,
+                      length: state.dimensions.length,
+                      wallHeight: state.dimensions.wallHeight,
+                    }
+                  : undefined,
+                customParameters,
+              )
+              return {
+                ...selectedOption,
+                price: newPrice,
+              }
+            }
+            return selectedOption
+          })
+
+          setSelectedOptions(updatedSelectedOptions)
+          setUploadStatus("Complete!")
+          setUploadProgress(100)
+          console.log("Options updated with new prices from database")
+        }
+      } else {
+        setUploadStatus("Processing completed with errors")
+        setUploadProgress(100)
+      }
+    } catch (error) {
+      setUploadResult({
+        success: false,
+        message: "Failed to upload CSV file",
+      })
+      setUploadStatus("Upload failed")
+      setUploadProgress(0)
+    } finally {
+      setIsUploading(false)
+      // Clear progress after a delay
+      setTimeout(() => {
+        if (!isUploading) {
+          setUploadProgress(0)
+          setUploadStatus("")
+        }
+      }, 3000)
+    }
+  }
+
+  // Clear selected file
+  const clearSelectedFile = () => {
+    setSelectedFile(null)
+    setUploadResult(null)
+    setUploadProgress(0)
+    setUploadStatus("")
   }
 
   // Handle option selection
@@ -464,6 +667,13 @@ export function OptionsStep() {
 
   // Get default quantity for an option
   const getDefaultQuantity = (optionId: string) => {
+    if (useDatabase && dbOptions.length > 0) {
+      const dbOption = dbOptions.find((o) => o.id === optionId)
+      if (dbOption) {
+        return getDbDefaultQuantity(dbOption)
+      }
+    }
+
     const originalOption = availableOptions.find((o) => o.id === optionId)
     return originalOption?.defaultQuantity || 1
   }
@@ -514,6 +724,29 @@ export function OptionsStep() {
     return categoryNames[category] || category.charAt(0).toUpperCase() + category.slice(1)
   }
 
+  const downloadSampleCsv = () => {
+    const availableOptions = getAvailableOptions()
+    const csvContent = [
+      "Entry Name,Price,Quantity,Unit",
+      ...availableOptions
+        .slice(0, 10)
+        .map(
+          (option) =>
+            `"${option.name}",${option.unitPrice || option.basePrice || 0},${option.defaultQuantity || 1},"${option.unit}"`,
+        ),
+    ].join("\n")
+
+    const blob = new Blob([csvContent], { type: "text/csv" })
+    const url = window.URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = "sample-options.csv"
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    window.URL.revokeObjectURL(url)
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -551,6 +784,167 @@ export function OptionsStep() {
           </div>
         )}
       </div>
+
+      {/* CSV Upload Section */}
+      <Card className="border-2 border-dashed border-wv-gold/30 bg-wv-gold/5">
+        <CardContent className="p-6">
+          <div className="text-center space-y-4">
+            <div className="flex items-center justify-center space-x-2">
+              <Upload className="w-5 h-5 text-wv-red" />
+              <h3 className="stellar-subheading text-wv-navy">Update Option Prices</h3>
+            </div>
+            <p className="text-sm text-wv-gray">
+              Upload a CSV file to update ingredient and equipment costs. Only items listed in the CSV will be updated.
+            </p>
+
+            {/* File Selection and Update Section */}
+            <div className="space-y-4">
+              {/* File Selection */}
+              {!selectedFile ? (
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                  <div className="relative">
+                    <input
+                      type="file"
+                      accept=".csv"
+                      onChange={handleFileSelect}
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      id="csv-upload"
+                    />
+                    <Button variant="outline" className="stellar-button-outline bg-transparent" asChild>
+                      <label htmlFor="csv-upload" className="cursor-pointer">
+                        <Upload className="w-4 h-4 mr-2" />
+                        Select CSV File
+                      </label>
+                    </Button>
+                  </div>
+
+                  {/* <Button variant="ghost" onClick={downloadSampleCsv} className="text-wv-red hover:text-wv-red/80">
+                    <Download className="w-4 h-4 mr-2" />
+                    Download Sample CSV
+                  </Button> */}
+                </div>
+              ) : (
+                /* Selected File Display and Update Button */
+                <div className="space-y-4">
+                  <div className="flex items-center justify-center space-x-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
+                    <FileText className="w-5 h-5 text-blue-600" />
+                    <span className="text-sm font-medium text-blue-800">{selectedFile.name}</span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={clearSelectedFile}
+                      className="text-blue-600 hover:text-blue-800 p-1"
+                      disabled={isUploading}
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+
+                  {/* Progress Bar */}
+                  {isUploading && (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-center space-x-2">
+                        <Loader2 className="w-4 h-4 animate-spin text-wv-red" />
+                        <span className="text-sm text-wv-gray">{uploadStatus}</span>
+                      </div>
+                      <Progress value={uploadProgress} className="w-full" />
+                      <div className="text-xs text-center text-wv-gray">{uploadProgress}% complete</div>
+                    </div>
+                  )}
+
+                  <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <Button onClick={handleUpdatePrices} disabled={isUploading} className="stellar-button-primary">
+                      {isUploading ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                          Processing...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-4 h-4 mr-2" />
+                          Update Prices
+                        </>
+                      )}
+                    </Button>
+
+                    {/* <Button variant="ghost" onClick={downloadSampleCsv} className="text-wv-red hover:text-wv-red/80">
+                      <Download className="w-4 h-4 mr-2" />
+                      Download Sample CSV
+                    </Button> */}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Upload Results */}
+            {uploadResult && (
+              <Alert className={uploadResult.success ? "border-green-200 bg-green-50" : "border-red-200 bg-red-50"}>
+                <div className="flex items-start space-x-2">
+                  {uploadResult.success ? (
+                    <CheckCircle className="w-4 h-4 text-green-600 mt-0.5" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 text-red-600 mt-0.5" />
+                  )}
+                  <div className="flex-1">
+                    <AlertDescription className={uploadResult.success ? "text-green-800" : "text-red-800"}>
+                      <div className="font-medium">{uploadResult.message}</div>
+                      {uploadResult.stats && (
+                        <div className="mt-2 text-sm space-y-1">
+                          <div>Total rows processed: {uploadResult.stats.totalRows}</div>
+                          <div>Items matched: {uploadResult.stats.matchedItems}</div>
+                          <div>Items updated: {uploadResult.stats.updatedItems}</div>
+                          {uploadResult.stats.notFoundItems > 0 && (
+                            <div className="text-amber-700">Items not found: {uploadResult.stats.notFoundItems}</div>
+                          )}
+                        </div>
+                      )}
+                      {uploadResult.notFound && uploadResult.notFound.length > 0 && (
+                        <details className="mt-2">
+                          <summary className="cursor-pointer text-sm font-medium">
+                            Items not found ({uploadResult.notFound.length})
+                          </summary>
+                          <div className="mt-1 text-xs space-y-1 max-h-32 overflow-y-auto">
+                            {uploadResult.notFound.slice(0, 20).map((item, index) => (
+                              <div key={index} className="text-amber-700">
+                                • {item}
+                              </div>
+                            ))}
+                            {uploadResult.notFound.length > 20 && (
+                              <div className="text-amber-600 font-medium">
+                                ... and {uploadResult.notFound.length - 20} more
+                              </div>
+                            )}
+                          </div>
+                        </details>
+                      )}
+                      {uploadResult.errors && uploadResult.errors.length > 0 && (
+                        <details className="mt-2">
+                          <summary className="cursor-pointer text-sm font-medium text-red-700">
+                            Errors ({uploadResult.errors.length})
+                          </summary>
+                          <div className="mt-1 text-xs space-y-1 max-h-32 overflow-y-auto">
+                            {uploadResult.errors.slice(0, 10).map((error, index) => (
+                              <div key={index} className="text-red-700">
+                                • {error}
+                              </div>
+                            ))}
+                          </div>
+                        </details>
+                      )}
+                    </AlertDescription>
+                  </div>
+                </div>
+              </Alert>
+            )}
+
+            <div className="text-xs text-wv-gray">
+              CSV should have columns: Entry Name, Price, Quantity, Unit.
+              {useDatabase && <span className="text-green-600 font-medium"> (Using database prices)</span>}
+              {isLoadingOptions && <span className="text-blue-600 font-medium"> (Loading options...)</span>}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Options Accordion - Only show if not shell build */}
       {state.buildType !== "shell" && (

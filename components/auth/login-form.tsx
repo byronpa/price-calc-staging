@@ -51,7 +51,7 @@ export function LoginForm() {
         <CardHeader className="text-center">
           <div className="mx-auto mb-4">
             <Image
-              src="/wolf-valley-logo.png"
+              src="/wolf-valley-logo-horizontal.png"
               alt="Wolf Valley Buildings"
               width={200}
               height={60}

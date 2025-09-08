@@ -28,5 +28,5 @@ CREATE INDEX IF NOT EXISTS idx_user_sessions_email ON user_sessions(email);
 CREATE INDEX IF NOT EXISTS idx_user_sessions_expires ON user_sessions(expires_at);
 
 -- Clean up expired codes and sessions (you can run this periodically)
-DELETE FROM verification_codes WHERE expires_at < NOW();
-DELETE FROM user_sessions WHERE expires_at < NOW();
+-- DELETE FROM verification_codes WHERE expires_at < NOW();
+-- DELETE FROM user_sessions WHERE expires_at < NOW();
