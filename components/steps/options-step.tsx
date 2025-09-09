@@ -4,6 +4,7 @@ import type React from "react"
 
 import { useState, useEffect } from "react"
 import { useQuote } from "@/context/quote-context"
+import { useAuth } from "@/context/auth-context"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -29,6 +30,7 @@ import {
 
 export function OptionsStep() {
   const { state, dispatch } = useQuote()
+  const { user } = useAuth()
   const basePrice = state.product?.basePrice ?? 0
   const [selectedOptions, setSelectedOptions] = useState<QuoteOption[]>(state.options || [])
   const [optionQuantities, setOptionQuantities] = useState<Record<string, number>>({})
@@ -57,6 +59,10 @@ export function OptionsStep() {
   const [dbOptions, setDbOptions] = useState<any[]>([])
   const [useDatabase, setUseDatabase] = useState(false)
   const [isLoadingOptions, setIsLoadingOptions] = useState(false)
+
+  // Admin check from email local-part
+  const emailLocal = (user?.email || "").toLowerCase().split("@")[0]
+  const isAdmin = new Set(["waldon", "kendall", "charles"]).has(emailLocal)
 
   useEffect(() => {
     const loadOptionsFromDatabase = async () => {
@@ -785,7 +791,8 @@ export function OptionsStep() {
         )}
       </div>
 
-      {/* CSV Upload Section */}
+      {/* CSV Upload Section (Admins only) */}
+      {isAdmin && (
       <Card className="border-2 border-dashed border-wv-gold/30 bg-wv-gold/5">
         <CardContent className="p-6">
           <div className="text-center space-y-4">
@@ -945,6 +952,7 @@ export function OptionsStep() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Options Accordion - Only show if not shell build */}
       {state.buildType !== "shell" && (

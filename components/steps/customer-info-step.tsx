@@ -80,6 +80,11 @@ const SALES_REPS = [
     email: "waldon@wolfvalleybuildings.com",
   },
   {
+    name: "Charles Villalobos",
+    phone: "817-240-9240",
+    email: "charles@wolfvalleybuildings.com",
+  },
+  {
     name: "Steven Lockwood",
     phone: "682-877-8066",
     email: "steven@wolfvalleybuildings.com",

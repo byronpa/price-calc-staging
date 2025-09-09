@@ -1,5 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { OptionsDatabase } from "@/lib/database-options"
+import { cookies } from "next/headers"
+import { DatabaseService } from "@/lib/database"
 
 interface CsvRow {
   [key: string]: string
@@ -190,6 +192,26 @@ function findMatchingOptionId(csvRow: CsvRow, allOptions: any[]): { id: string; 
 
 export async function POST(request: NextRequest) {
   try {
+    // Admin gate: require valid session and admin email
+    const cookieStore = await cookies()
+    const sessionToken = cookieStore.get("session")?.value
+    if (!sessionToken) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+    const session = await DatabaseService.getSession(sessionToken)
+    if (!session) {
+      cookieStore.delete("session")
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+    const email = session.email?.toLowerCase?.() || ""
+    const local = email.split("@")[0]
+    const adminLocals = new Set(["Waldon", "Kendall", "Charles"]) // admin names
+    if (!adminLocals.has(local)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    }
+
     const formData = await request.formData()
     const file = formData.get("csvFile") as File
 
