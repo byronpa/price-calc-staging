@@ -207,7 +207,7 @@ export async function POST(request: NextRequest) {
 
     const email = session.email?.toLowerCase?.() || ""
     const local = email.split("@")[0]
-    const adminLocals = new Set(["Waldon", "Kendall", "Charles"]) // admin names
+    const adminLocals = new Set(["waldon", "kendall", "charles"]) // admin names
     if (!adminLocals.has(local)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
