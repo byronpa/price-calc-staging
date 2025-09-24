@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Checkbox } from "@/components/ui/checkbox"
+import { wvbColors, colorsByCategory, defaultColorSelections } from "@/data/color-options"
 import { useQuote } from "@/context/quote-context"
 import { Info, Lock } from "lucide-react"
 
@@ -16,10 +17,19 @@ export function BuildingDimensionsStep() {
     length: state.dimensions.length ?? state.product?.baseDimensions.length ?? 0,
     wallHeight: state.dimensions.wallHeight ?? state.product?.baseDimensions.height ?? 0,
   })
+  const [isCustomSize, setIsCustomSize] = useState(!!state.customSize)
+  const [selectedColors, setSelectedColors] = useState<Record<string, string>>({
+    roof: defaultColorSelections.roof,
+    siding: defaultColorSelections.siding,
+    trim: defaultColorSelections.trim,
+  })
 
   // Check if dimensions should be locked (for stock tiny homes)
   const isDimensionsLocked = () => {
-    return state.product?.productType === "tiny-homes" && !state.product?.name.toLowerCase().includes("custom")
+    const isTinyHome = state.product?.productType === "tiny-homes"
+    const isStockTinyHome = isTinyHome && !state.product?.name.toLowerCase().includes("custom")
+    // Allow unlocking when custom checkbox is selected
+    return isStockTinyHome && !isCustomSize
   }
 
   const handleDimensionChange = (field: string, value: string) => {
@@ -32,11 +42,34 @@ export function BuildingDimensionsStep() {
   }
 
   const handleNext = () => {
-    dispatch({ type: "SET_STEP", payload: 4 })
+    // Merge exterior color selections into options (dedup by id)
+    const colorOptions = ["roof", "siding", "trim"].map((category) => {
+      const color = wvbColors.find((c) => c.id === selectedColors[category])
+      return {
+        id: `${category}-${selectedColors[category]}`,
+        name: `${color?.name} ${category.charAt(0).toUpperCase() + category.slice(1)}`,
+        price: color?.price || 0,
+        category: `${category}-color`,
+        productTypes: [state.product?.productType || ""],
+        selected: true,
+        description: color?.description,
+        quantity: 1,
+      }
+    })
+
+    const existing = state.options || []
+    const mergedById: Record<string, any> = {}
+    for (const opt of [...existing, ...colorOptions]) {
+      mergedById[opt.id] = opt
+    }
+    const mergedOptions = Object.values(mergedById)
+
+    dispatch({ type: "SET_OPTIONS", payload: mergedOptions as any })
+    dispatch({ type: "SET_STEP", payload: isCustomSize ? 3 : 4 })
   }
 
   const handleBack = () => {
-    dispatch({ type: "SET_STEP", payload: 2 })
+    dispatch({ type: "SET_STEP", payload: 1 })
   }
 
   const resetToBase = () => {
@@ -55,7 +88,9 @@ export function BuildingDimensionsStep() {
   const baseSqFt = state.product ? state.product.baseDimensions.width * state.product.baseDimensions.length : 0
   const currentSqFt = dimensions ? dimensions.width * dimensions.length : 0
   const sizeMultiplier = baseSqFt > 0 ? currentSqFt / baseSqFt : 1
-  const adjustedPrice = state.product ? Math.round(state.product.basePrice * sizeMultiplier) : 0
+  const adjustedPrice = state.product
+    ? Math.round(state.product.basePrice * sizeMultiplier * (isCustomSize ? 1.1 : 1))
+    : 0
   const priceDifference = state.product ? adjustedPrice - state.product.basePrice : 0
 
   const getProductTypeLabel = () => {
@@ -88,15 +123,18 @@ export function BuildingDimensionsStep() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            {isDimensionsLocked() ? (
-              <Alert>
-                <Lock className="h-4 w-4" />
-                <AlertDescription>
-                  Dimensions are locked for stock tiny home models. Only custom tiny homes allow dimension
-                  modifications.
-                </AlertDescription>
-              </Alert>
-            ) : null}
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="custom-size"
+                checked={isCustomSize}
+                onCheckedChange={(c) => {
+                  const checked = c === true
+                  setIsCustomSize(checked)
+                  dispatch({ type: "SET_CUSTOM_SIZE", payload: checked })
+                }}
+              />
+              <Label htmlFor="custom-size">Use custom size (adds 10% to price)</Label>
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
@@ -147,15 +185,6 @@ export function BuildingDimensionsStep() {
                 </Button>
               </div>
             )}
-
-            <Alert>
-              <Info className="h-4 w-4" />
-              <AlertDescription>
-                {isDimensionsLocked()
-                  ? "Stock tiny home models come with fixed dimensions to ensure quality and compliance."
-                  : "Custom dimensions may affect pricing and delivery timeline. Our team will confirm feasibility and final pricing."}
-              </AlertDescription>
-            </Alert>
           </CardContent>
         </Card>
 
@@ -196,6 +225,14 @@ export function BuildingDimensionsStep() {
                   </span>
                 </div>
               )}
+              {isCustomSize && (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Custom Size Surcharge (10%):</span>
+                  <span className="font-semibold text-red-600">
+                    +${Math.round((state.product?.basePrice || 0) * sizeMultiplier * 0.1).toLocaleString()}
+                  </span>
+                </div>
+              )}
               <hr />
               <div className="flex justify-between text-lg">
                 <span className="font-semibold">Adjusted Price:</span>
@@ -220,9 +257,89 @@ export function BuildingDimensionsStep() {
                 </div>
               </div>
             )}
+
+            {/* Standard Features (Tiny Homes) */}
+            {state.product?.productType === "tiny-homes" && (
+              <div className="mt-6 p-4 bg-gray-50 rounded-lg">
+                <h4 className="font-semibold text-gray-900 mb-2">Standard Features</h4>
+                <ul className="list-disc pl-5 text-sm text-gray-700 space-y-1">
+                  <li>Fully finished interior with insulation and drywall</li>
+                  <li>Complete kitchen with cabinets, countertops, and sink</li>
+                  <li>Bathroom with shower, vanity, and toilet</li>
+                  <li>Electrical package with panel, outlets, and lighting</li>
+                  <li>HVAC-ready with venting; mini-split available as option</li>
+                  <li>Energy-efficient windows and exterior door</li>
+                  <li>Durable roofing and siding per model specs</li>
+                  <li>Luxury vinyl plank main flooring</li>
+                  <li>Loft as shown per model</li>
+                </ul>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
+
+      {/* Exterior Colors */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Exterior Colors</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="space-y-3">
+            <Label className="stellar-subheading">Roof Color</Label>
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+              {colorsByCategory.roof.map((color) => (
+                <button
+                  key={`roof-${color.id}`}
+                  onClick={() => setSelectedColors((prev) => ({ ...prev, roof: color.id }))}
+                  className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
+                    selectedColors.roof === color.id ? "border-wv-red bg-wv-red/10" : "border-gray-200 hover:border-wv-red/50"
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-full border-2 border-gray-300" style={{ backgroundColor: color.hexCode }} />
+                  <span className="text-xs text-center font-medium">{color.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <Label className="stellar-subheading">Siding Color</Label>
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+              {colorsByCategory.siding.map((color) => (
+                <button
+                  key={`siding-${color.id}`}
+                  onClick={() => setSelectedColors((prev) => ({ ...prev, siding: color.id }))}
+                  className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
+                    selectedColors.siding === color.id ? "border-wv-red bg-wv-red/10" : "border-gray-200 hover:border-wv-red/50"
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-full border-2 border-gray-300" style={{ backgroundColor: color.hexCode }} />
+                  <span className="text-xs text-center font-medium">{color.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <Label className="stellar-subheading">Trim Color</Label>
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+              {colorsByCategory.trim.map((color) => (
+                <button
+                  key={`trim-${color.id}`}
+                  onClick={() => setSelectedColors((prev) => ({ ...prev, trim: color.id }))}
+                  className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
+                    selectedColors.trim === color.id ? "border-wv-red bg-wv-red/10" : "border-gray-200 hover:border-wv-red/50"
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-full border-2 border-gray-300" style={{ backgroundColor: color.hexCode }} />
+                  <span className="text-xs text-center font-medium">{color.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="flex justify-between">
         <Button variant="outline" onClick={handleBack}>

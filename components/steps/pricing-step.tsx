@@ -37,6 +37,19 @@ export function PricingStep() {
   const [onsiteFeePercent, setOnsiteFeePercent] = useState(10)
   const [certifiedBuild, setCertifiedBuild] = useState(state.certifiedBuild || false)
   const [rushBuild, setRushBuild] = useState(state.rushBuild || false)
+  // Removal toggles (sequential)
+  const [removeFinishPackage, setRemoveFinishPackage] = useState(false)
+  const [removeInsulation, setRemoveInsulation] = useState(false)
+  const [removeElectrical, setRemoveElectrical] = useState(false)
+  const [removeInteriorFraming, setRemoveInteriorFraming] = useState(false)
+
+  // Reduction percentages (tweak as needed)
+  const REDUCTION_PCT = {
+    finishPackage: 15, // % of subtotal before fees
+    insulation: 3,
+    electrical: 4,
+    interiorFraming: 5,
+  }
 
   // Get tax rate for customer's state
   const getTaxRate = () => {
@@ -99,10 +112,38 @@ export function PricingStep() {
         (state.dimensions.width || state.product.baseDimensions.width) *
         (state.dimensions.length || state.product.baseDimensions.length)
       const sizeMultiplier = baseSqFt > 0 ? currentSqFt / baseSqFt : 1
-      basePrice = Math.round(basePrice * sizeMultiplier)
+      basePrice = Math.round(basePrice * sizeMultiplier * (state.customSize ? 1.1 : 1))
     }
 
     return basePrice
+  }
+
+  const calculateSubtotalBeforeFees = () => {
+    const basePrice = calculateBasePrice()
+    const optionsTotal = state.options?.reduce((sum, option) => sum + (option.price || 0), 0) || 0
+    return basePrice + optionsTotal - calculateReductionTotal(basePrice + optionsTotal)
+  }
+
+  // Calculate reductions
+  const calculateReductionTotal = (subtotalBeforeFees: number) => {
+    let reduction = 0
+    if (removeFinishPackage) reduction += Math.round((subtotalBeforeFees * REDUCTION_PCT.finishPackage) / 100)
+    if (removeInsulation) reduction += Math.round((subtotalBeforeFees * REDUCTION_PCT.insulation) / 100)
+    if (removeElectrical) reduction += Math.round((subtotalBeforeFees * REDUCTION_PCT.electrical) / 100)
+    if (removeInteriorFraming)
+      reduction += Math.round((subtotalBeforeFees * REDUCTION_PCT.interiorFraming) / 100)
+    return reduction
+  }
+
+  const getReductionBreakouts = (subtotalBeforeFees: number) => {
+    return {
+      finish: removeFinishPackage ? Math.round((subtotalBeforeFees * REDUCTION_PCT.finishPackage) / 100) : 0,
+      insulation: removeInsulation ? Math.round((subtotalBeforeFees * REDUCTION_PCT.insulation) / 100) : 0,
+      electrical: removeElectrical ? Math.round((subtotalBeforeFees * REDUCTION_PCT.electrical) / 100) : 0,
+      interior: removeInteriorFraming
+        ? Math.round((subtotalBeforeFees * REDUCTION_PCT.interiorFraming) / 100)
+        : 0,
+    }
   }
 
   // Calculate delivery price based on updated distance rules
@@ -129,9 +170,11 @@ export function PricingStep() {
   // Calculate subtotal (base price with discount + options)
   const calculateSubtotal = () => {
     const basePrice = calculateBasePrice()
-    const discountedBasePrice = basePrice - calculateDiscountAmount()
     const optionsTotal = state.options?.reduce((sum, option) => sum + (option.price || 0), 0) || 0
-    return discountedBasePrice + optionsTotal
+    const subtotalBeforeFees = basePrice + optionsTotal
+    const reductions = calculateReductionTotal(subtotalBeforeFees)
+    const discountedBasePrice = basePrice - calculateDiscountAmount()
+    return discountedBasePrice + optionsTotal - reductions
   }
 
   // Calculate certified build fee
@@ -228,6 +271,12 @@ export function PricingStep() {
         taxAmount: calculateTaxAmount(),
         total: calculateTotal(),
         downPayment,
+        deletions: {
+          finish: removeFinishPackage,
+          insulation: removeInsulation,
+          electrical: removeElectrical,
+          interior: removeInteriorFraming,
+        },
       },
     })
 
@@ -319,19 +368,21 @@ export function PricingStep() {
 
           <Separator />
 
-          {/* Certified Build Checkbox */}
+          {/* Certified Build and Deletions */}
           <div className="space-y-3">
             <div className="flex items-center space-x-2">
               <Award className="w-4 h-4" />
               <Label>Certified Build</Label>
             </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox id="certified-build" checked={certifiedBuild} onCheckedChange={handleCertifiedBuildChange} />
-              <Label htmlFor="certified-build">
-                Certified Build (+{state.product?.certifiedBuildPercent || 22}% of subtotal)
-              </Label>
-            </div>
-            {certifiedBuild && (
+            {!removeFinishPackage && (
+              <div className="flex items-center space-x-2">
+                <Checkbox id="certified-build" checked={certifiedBuild} onCheckedChange={handleCertifiedBuildChange} />
+                <Label htmlFor="certified-build">
+                  Certified Build (+{state.product?.certifiedBuildPercent || 22}% of subtotal)
+                </Label>
+              </div>
+            )}
+            {certifiedBuild && !removeFinishPackage && (
               <div className="flex justify-between items-center">
                 <span className="stellar-body">
                   Certified Build Fee ({state.product?.certifiedBuildPercent || 22}%):
@@ -342,6 +393,86 @@ export function PricingStep() {
             <Badge variant="secondary" className="text-blue-600">
               Certified builds meet enhanced quality standards
             </Badge>
+
+            {/* Removal toggles (sequential) */}
+            <div className="pt-2 space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="remove-finish"
+                    checked={removeFinishPackage}
+                    onCheckedChange={(c) => {
+                      const checked = c === true
+                      setRemoveFinishPackage(checked)
+                      if (checked) {
+                        setCertifiedBuild(false)
+                        dispatch({ type: "SET_CERTIFIED_BUILD", payload: false })
+                      }
+                    }}
+                  />
+                  <Label htmlFor="remove-finish">Delete Finish Package</Label>
+                </div>
+                {removeFinishPackage && (
+                  <span className="text-sm font-semibold text-red-600">-
+                    {getReductionBreakouts(calculateBasePrice() + (state.options?.reduce((s,o)=>s+(o.price||0),0)||0)).finish.toLocaleString()}
+                  </span>
+                )}
+              </div>
+
+              {removeFinishPackage && (
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="remove-insulation"
+                      checked={removeInsulation}
+                      onCheckedChange={(c) => setRemoveInsulation(c === true)}
+                    />
+                    <Label htmlFor="remove-insulation">Delete Insulation</Label>
+                  </div>
+                  {removeInsulation && (
+                    <span className="text-sm font-semibold text-red-600">-
+                      {getReductionBreakouts(calculateBasePrice() + (state.options?.reduce((s,o)=>s+(o.price||0),0)||0)).insulation.toLocaleString()}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {removeFinishPackage && removeInsulation && (
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="remove-electrical"
+                      checked={removeElectrical}
+                      onCheckedChange={(c) => setRemoveElectrical(c === true)}
+                    />
+                    <Label htmlFor="remove-electrical">Delete Electrical</Label>
+                  </div>
+                  {removeElectrical && (
+                    <span className="text-sm font-semibold text-red-600">-
+                      {getReductionBreakouts(calculateBasePrice() + (state.options?.reduce((s,o)=>s+(o.price||0),0)||0)).electrical.toLocaleString()}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {removeFinishPackage && removeInsulation && removeElectrical && (
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="remove-interior"
+                      checked={removeInteriorFraming}
+                      onCheckedChange={(c) => setRemoveInteriorFraming(c === true)}
+                    />
+                    <Label htmlFor="remove-interior">Delete Interior Framing</Label>
+                  </div>
+                  {removeInteriorFraming && (
+                    <span className="text-sm font-semibold text-red-600">-
+                      {getReductionBreakouts(calculateBasePrice() + (state.options?.reduce((s,o)=>s+(o.price||0),0)||0)).interior.toLocaleString()}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
           <Separator />
@@ -509,6 +640,42 @@ export function PricingStep() {
                 </span>
               </div>
             )}
+            {/* Reductions Breakdown */}
+            {(() => {
+              const optionsTotal = state.options?.reduce((sum, option) => sum + (option.price || 0), 0) || 0
+              const preReductions = calculateBasePrice() + optionsTotal
+              const r = getReductionBreakouts(preReductions)
+              const any = r.finish || r.insulation || r.electrical || r.interior
+              if (!any) return null
+              return (
+                <div className="space-y-1">
+                  {r.finish > 0 && (
+                    <div className="flex justify-between text-red-600">
+                      <span className="stellar-body">Delete Finish Package:</span>
+                      <span className="stellar-subheading">-{r.finish.toLocaleString()}</span>
+                    </div>
+                  )}
+                  {r.insulation > 0 && (
+                    <div className="flex justify-between text-red-600">
+                      <span className="stellar-body">Delete Insulation:</span>
+                      <span className="stellar-subheading">-{r.insulation.toLocaleString()}</span>
+                    </div>
+                  )}
+                  {r.electrical > 0 && (
+                    <div className="flex justify-between text-red-600">
+                      <span className="stellar-body">Delete Electrical:</span>
+                      <span className="stellar-subheading">-{r.electrical.toLocaleString()}</span>
+                    </div>
+                  )}
+                  {r.interior > 0 && (
+                    <div className="flex justify-between text-red-600">
+                      <span className="stellar-body">Delete Interior Framing:</span>
+                      <span className="stellar-subheading">-{r.interior.toLocaleString()}</span>
+                    </div>
+                  )}
+                </div>
+              )
+            })()}
             {discountPercent > 0 && (
               <div className="flex justify-between text-green-600">
                 <span className="stellar-body">Discount ({discountPercent}% on base price only):</span>

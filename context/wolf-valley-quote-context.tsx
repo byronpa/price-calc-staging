@@ -49,7 +49,7 @@ const initialState: QuoteState = {
   currentStep: 1,
   customer: {},
   salesRep: {},
-  selectedProductType: "",
+  selectedProductType: "tiny-homes",
   product: null,
   dimensions: {},
   options: [],

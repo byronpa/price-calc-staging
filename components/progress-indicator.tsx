@@ -13,18 +13,21 @@ export function ProgressIndicator({ currentStep, totalSteps }: ProgressIndicator
   const isMobile = useIsMobile()
 
   const step = currentStep || state.currentStep
-  const total = totalSteps || 6
+  const total = totalSteps || 5
   const maxAllowedStep = getMaxAllowedStep()
 
   const steps = [
     { number: 0, title: "Customer Info", description: "customer info", key: "customer-info" },
-    { number: 1, title: "Product Type", description: "Select product", key: "product-type" },
-    { number: 2, title: "Model Selection", description: "Choose model", key: "model-selection" },
-    { number: 3, title: "Dimensions", description: "Size & specs", key: "dimensions" },
-    { number: 4, title: "Options", description: "Upgrades", key: "options" },
-    { number: 5, title: "Pricing", description: "Review costs", key: "pricing" },
-    { number: 6, title: "Final Quote", description: "Complete", key: "final-quote" },
+    { number: 1, title: "Model Selection", description: "Choose model", key: "model-selection" },
+    { number: 2, title: "Dimensions", description: "Size & specs", key: "dimensions" },
+    { number: 3, title: "Options", description: "Upgrades (custom only)", key: "options" },
+    { number: 4, title: "Pricing", description: "Review costs", key: "pricing" },
+    { number: 5, title: "Final Quote", description: "Complete", key: "final-quote" },
   ]
+
+  // Compute visible steps: hide Options (3) unless custom size is enabled
+  const visibleSteps = steps.filter((s) => !(s.number === 3 && !state.customSize))
+  const currentStepMeta = steps.find((s) => s.number === step)
 
   const handleStepClick = (stepNumber: number) => {
     // Only allow navigation to steps that meet validation requirements
@@ -37,6 +40,8 @@ export function ProgressIndicator({ currentStep, totalSteps }: ProgressIndicator
   }
 
   const isStepClickable = (stepNumber: number) => {
+    // Hide Options step (3) unless custom size is enabled
+    if (stepNumber === 3 && !state.customSize) return false
     return stepNumber <= maxAllowedStep
   }
 
@@ -58,13 +63,13 @@ export function ProgressIndicator({ currentStep, totalSteps }: ProgressIndicator
         </div>
 
         <div className="text-center">
-          <h3 className="font-semibold text-gray-900">{steps[step]?.title}</h3>
-          <p className="text-sm text-gray-600">{steps[step]?.description}</p>
+          <h3 className="font-semibold text-gray-900">{currentStepMeta?.title}</h3>
+          <p className="text-sm text-gray-600">{currentStepMeta?.description}</p>
         </div>
 
         {/* Mobile Step Navigation */}
         <div className="flex justify-center mt-4 space-x-2">
-          {steps.map((stepItem) => (
+          {visibleSteps.map((stepItem) => (
             <button
               key={stepItem.number}
               onClick={() => handleStepClick(stepItem.number)}
@@ -89,7 +94,7 @@ export function ProgressIndicator({ currentStep, totalSteps }: ProgressIndicator
   return (
     <div className="mb-8">
       <div className="flex items-center justify-between">
-        {steps.map((stepItem, index) => (
+        {visibleSteps.map((stepItem, index) => (
           <div key={stepItem.number} className="flex items-center">
             <div className="flex flex-col items-center">
               <button
@@ -113,7 +118,7 @@ export function ProgressIndicator({ currentStep, totalSteps }: ProgressIndicator
                 <div className="text-xs text-gray-500">{stepItem.description}</div>
               </div>
             </div>
-            {index < steps.length - 1 && (
+            {index < visibleSteps.length - 1 && (
               <div
                 className={`flex-1 h-0.5 mx-4 transition-colors ${
                   stepItem.number < step ? "bg-green-600" : "bg-gray-200"

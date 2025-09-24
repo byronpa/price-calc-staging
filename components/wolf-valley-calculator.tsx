@@ -2,7 +2,6 @@
 
 import { useQuote } from "@/context/quote-context"
 import { ProgressIndicator } from "./progress-indicator"
-import { ProductTypeStep } from "./steps/product-type-step"
 import { ModelSelectionStep } from "./steps/model-selection-step"
 import { BuildingDimensionsStep } from "./steps/building-dimensions-step"
 import { OptionsStep } from "./steps/options-step"
@@ -20,16 +19,14 @@ export function WolfValleyCalculator() {
       case 0:
         return <CustomerInfoStep />
       case 1:
-        return <ProductTypeStep />
-      case 2:
         return <ModelSelectionStep />
-      case 3:
+      case 2:
         return <BuildingDimensionsStep />
-      case 4:
+      case 3:
         return <OptionsStep />
-      case 5:
+      case 4:
         return <PricingStep />
-      case 6:
+      case 5:
         return <FinalQuoteStep />
       default:
         return <CustomerInfoStep />

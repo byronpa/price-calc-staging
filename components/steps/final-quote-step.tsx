@@ -433,7 +433,17 @@ export function FinalQuoteStep() {
             <div className="space-y-3">
               <div className="flex justify-between items-center">
                 <span className="stellar-subheading">Model:</span>
-                <span className="stellar-body">{state.product.name}</span>
+                <span className="stellar-body">
+                  {(() => {
+                    const baseName = state.product.name
+                    const deletions = (state.pricing as any)?.deletions || {}
+                    const finishOnly = deletions.finish === true && !deletions.insulation && !deletions.electrical && !deletions.interior
+                    const anyOther = deletions.insulation || deletions.electrical || deletions.interior
+                    if (finishOnly) return `${baseName} Partial`
+                    if (anyOther) return `${baseName} Shell`
+                    return baseName
+                  })()}
+                </span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="stellar-subheading">Dimensions:</span>
@@ -453,7 +463,7 @@ export function FinalQuoteStep() {
                   sq ft
                 </span>
               </div>
-              {state.product.bedrooms > 0 && (
+              {state.product.bedrooms > 0 && !((state.pricing as any)?.deletions || {}).interior && (
                 <div className="flex justify-between items-center">
                   <span className="stellar-subheading">Bedrooms/Bathrooms:</span>
                   <span className="stellar-body">

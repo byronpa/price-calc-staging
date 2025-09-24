@@ -2,7 +2,6 @@
 
 import { QuoteProvider } from "@/context/quote-context"
 import { WolfValleyQuoteProvider } from "@/context/wolf-valley-quote-context"
-import { ProductTypeStep } from "@/components/steps/product-type-step"
 import { ModelSelectionStep } from "@/components/steps/model-selection-step"
 import { BuildingDimensionsStep } from "@/components/steps/building-dimensions-step"
 import { OptionsStep } from "@/components/steps/options-step"
@@ -17,19 +16,17 @@ function QuoteCalculatorContent() {
   const renderStep = () => {
     switch (state.currentStep) {
       case 1:
-        return <ProductTypeStep />
-      case 2:
         return <ModelSelectionStep />
-      case 3:
+      case 2:
         return <BuildingDimensionsStep />
-      case 4:
+      case 3:
         return <OptionsStep />
-      case 5:
+      case 4:
         return <PricingStep />
-      case 6:
+      case 5:
         return <FinalQuoteStep />
       default:
-        return <ProductTypeStep />
+        return <ModelSelectionStep />
     }
   }
 
@@ -44,7 +41,7 @@ function QuoteCalculatorContent() {
           </div>
 
           {/* Progress Indicator */}
-          <ProgressIndicator currentStep={state.currentStep} totalSteps={6} />
+          <ProgressIndicator currentStep={state.currentStep} totalSteps={5} />
 
           {/* Step Content */}
           <div className="bg-white rounded-lg shadow-lg p-6 md:p-8">{renderStep()}</div>

@@ -30,6 +30,7 @@ interface QuoteState {
   buildType: "fully-finished" | "partial" | "shell" // Add build type
   certifiedBuild: boolean // Add certified build flag
   rushBuild: boolean // Add rush build flag
+  customSize?: boolean
 }
 
 type QuoteAction =
@@ -48,13 +49,14 @@ type QuoteAction =
   | { type: "SET_BUILD_TYPE"; payload: "fully-finished" | "partial" | "shell" } // Add build type action
   | { type: "SET_CERTIFIED_BUILD"; payload: boolean } // Add certified build action
   | { type: "SET_RUSH_BUILD"; payload: boolean } // Add rush build action
+  | { type: "SET_CUSTOM_SIZE"; payload: boolean }
   | { type: "RESET_QUOTE" }
 
 const initialState: QuoteState = {
   currentStep: 0,
   customer: {},
   salesRep: {},
-  selectedProductType: "",
+  selectedProductType: "tiny-homes",
   product: null,
   dimensions: {},
   options: [],
@@ -66,6 +68,7 @@ const initialState: QuoteState = {
   buildType: "fully-finished", // Default to fully finished
   certifiedBuild: false, // Default to false
   rushBuild: false, // Default to false
+  customSize: false,
 }
 
 function quoteReducer(state: QuoteState, action: QuoteAction): QuoteState {
@@ -100,6 +103,8 @@ function quoteReducer(state: QuoteState, action: QuoteAction): QuoteState {
       return { ...state, certifiedBuild: action.payload }
     case "SET_RUSH_BUILD":
       return { ...state, rushBuild: action.payload }
+    case "SET_CUSTOM_SIZE":
+      return { ...state, customSize: action.payload }
     case "RESET_QUOTE":
       // Preserve salesRep so they don't have to re-select after a reset
       return { ...initialState, salesRep: state.salesRep }
@@ -142,10 +147,12 @@ function isModelSelectionComplete(state: QuoteState) {
 
 function getMaxAllowedStep(state: QuoteState): number {
   if (!isCustomerInfoComplete(state)) return 0
-  if (!isProductTypeComplete(state)) return 1
-  if (!isModelSelectionComplete(state)) return 2
-  // add more rules for future steps here …
-  return 6 // allow navigating anywhere after the first three are done
+  if (!isModelSelectionComplete(state)) return 1
+  // If custom size is not selected, skip Options (step 3)
+  if (!state.customSize) {
+    return Math.max(state.currentStep, 4)
+  }
+  return 5
 }
 
 /* ------------- Context ------------- */

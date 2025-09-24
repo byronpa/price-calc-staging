@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Progress } from "@/components/ui/progress"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Settings, Upload, Download, AlertCircle, CheckCircle, FileText, X, Loader2 } from "lucide-react"
@@ -625,6 +626,14 @@ export function OptionsStep() {
     return selectedOptions.reduce((sum, option) => sum + (option.price ?? 0), 0)
   }
 
+  // Allow changing build type from Options step
+  const handleBuildTypeChange = (value: string) => {
+    const buildType = value as "fully-finished" | "partial" | "shell"
+    dispatch({ type: "SET_BUILD_TYPE", payload: buildType })
+    // Selected options are cleared by reducer when build type changes
+    setSelectedOptions([])
+  }
+
   const handleNext = () => {
     // Add color selections to options
     const colorOptions = Object.entries(selectedColors)
@@ -643,7 +652,13 @@ export function OptionsStep() {
       })
       .filter(Boolean)
 
-    const allSelectedOptions = [...selectedOptions, ...colorOptions]
+    // Merge color options with any previously set options to avoid duplicates
+    const existing = selectedOptions
+    const mergedById: Record<string, any> = {}
+    for (const opt of [...existing, ...colorOptions]) {
+      mergedById[opt.id] = opt
+    }
+    const allSelectedOptions = Object.values(mergedById)
 
     dispatch({
       type: "SET_OPTIONS",
@@ -790,6 +805,38 @@ export function OptionsStep() {
           </div>
         )}
       </div>
+
+      {/* Build Type Selector */}
+      <Card>
+        <CardContent className="p-6">
+          <div className="grid gap-4 sm:grid-cols-2 items-end">
+            <div>
+              <Label htmlFor="build-type">Select Build Type</Label>
+              <Select value={state.buildType} onValueChange={handleBuildTypeChange}>
+                <SelectTrigger id="build-type" className="mt-2">
+                  <SelectValue placeholder="Choose build type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="fully-finished">Fully Finished</SelectItem>
+                  <SelectItem value="partial">Partial Build</SelectItem>
+                  <SelectItem value="shell">Shell Only</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="text-sm text-wv-gray py-2">
+              {state.buildType === "fully-finished" && (
+                <p>All interior finishes and options available.</p>
+              )}
+              {state.buildType === "partial" && (
+                <p>Plumbing-related options are hidden for partial builds.</p>
+              )}
+              {state.buildType === "shell" && (
+                <p>Structure only. Interior options are disabled.</p>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* CSV Upload Section (Admins only) */}
       {isAdmin && (
