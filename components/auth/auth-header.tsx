@@ -2,6 +2,7 @@
 
 import { useAuth } from "@/context/auth-context"
 import { Button } from "@/components/ui/button"
+import { HelpDialog } from "@/components/help-dialog"
 import { LogOut, User } from "lucide-react"
 
 export function AuthHeader() {
@@ -16,10 +17,13 @@ export function AuthHeader() {
           <User className="w-5 h-5 text-gray-500" />
           <span className="text-sm text-gray-700">Welcome, {user.email}</span>
         </div>
-        <Button variant="outline" size="sm" onClick={logout}>
-          <LogOut className="w-4 h-4 mr-2" />
-          Logout
-        </Button>
+        <div className="flex items-center gap-3">
+          <HelpDialog />
+          <Button variant="outline" size="sm" onClick={logout}>
+            <LogOut className="w-4 h-4 mr-2" />
+            Logout
+          </Button>
+        </div>
       </div>
     </div>
   )

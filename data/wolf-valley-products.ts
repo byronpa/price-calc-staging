@@ -1,7 +1,55 @@
 import type { ProductModel } from "@/types/quote"
 
 export const wolfValleyProducts: ProductModel[] = [
-  // FINISHED TINY HOMES - 11 Baseline Models + Custom
+  // FINISHED TINY HOMES - 16 Signature Models + Custom
+  {
+    id: "finished-clearwater",
+    name: "The Clearwater",
+    basePrice: 38000,
+    productType: "tiny-homes",
+    description:
+      "Gable Porch Cabin - Welcoming and practical studio with 4' covered porch. Perfect for lakeside cabin, guest retreat, or cozy rental with full bath, kitchenette, and smart storage.",
+    baseDimensions: { width: 14, length: 20, height: 13 },
+    squareFootage: 280,
+    bedrooms: 0,
+    bathrooms: 1,
+    features: ["4' Covered Porch", "Open-Concept", "Walk-in Shower", "Ceiling Fan"],
+    image: "/preview_model/clearwater.jpeg",
+    galleryUrl: "https://photos.google.com/share/AF1QipOJgLz7AXnnV5c8z84IgF2add0o0n-fx5f52Hmupb110wcZXnjJ1_83lGuPlLgI-A?key=bGNORWtRdTM0QVdsUDNyR0R1cXFxaS1FdWFkbDJB",
+    certifiedBuildPercent: 20,
+  },
+  {
+    id: "finished-timberline",
+    name: "The Timberline",
+    basePrice: 39000,
+    productType: "tiny-homes",
+    description:
+      "Gable Cabin - Compact yet versatile studio with side entry and bright, flexible floor plan. Perfect as guest suite, backyard office, or minimalist home base with walk-in shower and kitchenette.",
+    baseDimensions: { width: 12, length: 22, height: 13 },
+    squareFootage: 264,
+    bedrooms: 0,
+    bathrooms: 1,
+    features: ["Walk-in Shower", "Kitchenette", "Enclosed Closet", "Ceiling Fan"],
+    image: "/preview_model/timberline.jpeg",
+    galleryUrl: "https://photos.google.com/share/AF1QipPG84ma8Wilv3qdYP-dmKKXfibzkOWrLkGJDU0wsP159dxNQbX4FHIUL0wMrlTM0g?key=bUJwT1l1RFdENzY3Unk3S1E1MEJKZEo1ZnE0czVR",
+    certifiedBuildPercent: 20,
+  },
+  {
+    id: "finished-highpoint",
+    name: "The Highpoint",
+    basePrice: 52000,
+    productType: "tiny-homes",
+    description:
+      "Gable Cabin - Spacious and refined studio with larger floor plan, private nook, dual mini-split system, and glass-door shower. Perfect for downsizers or weekend getaways.",
+    baseDimensions: { width: 12, length: 28, height: 13 },
+    squareFootage: 336,
+    bedrooms: 0,
+    bathrooms: 1,
+    features: ["Dual Mini-Split HVAC", "Glass Door Shower", "Separate Room", "Enlarged Closet"],
+    image: "/preview_model/highpoint.jpeg",
+    galleryUrl: "https://photos.google.com/share/AF1QipNHQyqXIYzyJFKRANP_UVVnWnANj6ViH3uboolkzsqvqrw7megazpUyCwHmMJaAZg?key=RHhQYV83WUZUdW1IdktfdlM0Y3Q5Qnk0NGVJNTh3",
+    certifiedBuildPercent: 21,
+  },
   {
     id: "finished-cliffhaven",
     name: "The Cliffhaven",
@@ -15,6 +63,8 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 1,
     bathrooms: 1,
     features: ["Loft", "Vaulted Ceilings", "Modern Kitchen", "Compact Design"],
+    image: "/preview_model/cliffhaven.jpg",
+    galleryUrl: "https://photos.google.com/share/AF1QipMJS7aSmk72ocrdddNfGmCWuk7QwAG2200oar2X1c5eK3zqhp8cI5QdZNCixS6IWA?key=ZmNVUkVTSm5rR3ZOVWw1X2xjNXY2MjBkNG40Ym5R",
     certifiedBuildPercent: 22, // 22% increase for certified build
   },
   {
@@ -30,6 +80,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 1,
     bathrooms: 1,
     features: ["Loft", "Queen Bedroom", "Spa-Inspired Bathroom", "Designer Kitchen"],
+    image: "/preview_model/aspen.jpg",
     certifiedBuildPercent: 23,
   },
   {
@@ -45,6 +96,8 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 1,
     bathrooms: 1,
     features: ["Dormer", "Vaulted Ceilings", "Built-ins", "Off-Grid Ready"],
+    image: "/preview_model/denali.jpg",
+    galleryUrl: "https://photos.google.com/share/AF1QipNLijj-yz32qVRe_TH9etOIdpH9dDUNQwZHDRd_IBpKepnlOrCRscfo8j5BXabsjg?key=bUd5a0FsQUt4WFltcWRyX2pWcG5pQmVpNGFxMFl3",
     certifiedBuildPercent: 21,
   },
   {
@@ -60,7 +113,25 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 1,
     bathrooms: 1,
     features: ["Center Dormer", "Vaulted Ceilings", "High-End Finishes", "Open Flow"],
+    image: "/preview_model/willowbend.jpg",
+    galleryUrl: "https://photos.google.com/share/AF1QipMXQd5-3BlWUfQR3smzxWmHte7gnAWNPj1OAjc_lzjjmxwdDlNFe59g2JOLSDyjhA?key=aUpRQkQzNmp4ZTJaY3A4X0lJeERPSnMxZko0TTZ3",
     certifiedBuildPercent: 24,
+  },
+  {
+    id: "finished-silverwood",
+    name: "The Silverwood",
+    basePrice: 95000,
+    productType: "tiny-homes",
+    description:
+      "Gable Cabin with Dormers - Redefines tiny home luxury with 608 sq.ft. of beautifully arranged space. Bright queen bedroom, spa-inspired bathroom, designer kitchen, and dormer windows create an Instagram-worthy retreat.",
+    baseDimensions: { width: 16, length: 38, height: 13 },
+    squareFootage: 608,
+    bedrooms: 1,
+    bathrooms: 1,
+    features: ["Dormer Windows", "Galley Kitchen", "Bar Seating", "Barn-Door Closets"],
+    image: "/preview_model/silverwood.jpg",
+    galleryUrl: "https://photos.google.com/share/AF1QipNFRFGjqmGHdfFs_6LMsekcDeZRlcj9evkmOzKe8iAHmOO68Op6VFGSnu_kZ8JSkA?key=cWtsXy01cUNyc0E1N2t0a3RCN2syUkFhbzROTDFB",
+    certifiedBuildPercent: 23,
   },
   {
     id: "finished-pinehaven",
@@ -75,6 +146,8 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 2,
     bathrooms: 1,
     features: ["Dormer", "Two Bedrooms", "Entertainment Kitchen", "Family-Friendly"],
+    image: "/preview_model/pinehaven.jpeg",
+    galleryUrl: "https://photos.google.com/share/AF1QipMBncSjAHzN6uHSZBqrbRoLscbtR57c8lllaZHAIR0_8EomFFGGafYTdGS7ZJ-o8A?key=YzNRS2lsdlVlZnc4QnlaNjMxcUJZOTBRS2Z5TkJB",
     certifiedBuildPercent: 25,
   },
   {
@@ -90,6 +163,8 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 2,
     bathrooms: 2,
     features: ["Loft", "Dual Bathrooms", "Split Bedroom Design", "Flexible Space"],
+    image: "/preview_model/highridge.jpg",
+    galleryUrl: "https://photos.google.com/share/AF1QipPkv60HJX_7qBqvKYFWCvrvvScrvcKBKOeolvWcodDi35d2I38G93e52WIvs-j9vw?key=WkhaSHVaNTl0Z3VQNjRlQzVjVThQRzFFOW5UaEVB",
     certifiedBuildPercent: 23,
   },
   {
@@ -105,6 +180,8 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 2,
     bathrooms: 2,
     features: ["Dual Suites", "Vaulted Ceilings", "Open Kitchen-Living", "Sophisticated Design"],
+    image: "/preview_model/evergreen.jpg",
+    galleryUrl: "https://photos.google.com/share/AF1QipMqdbLFf4xW0hd0jQ8ZjriJoX5L5MMKeG7ZJS6h76qNT2mPffOcBoCxDUwan_w_gw?key=aXIwaE1DbGthSHBKc3lQbnVOWnBDS1prRXhKZG13",
     certifiedBuildPercent: 22,
   },
   {
@@ -120,6 +197,24 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 3,
     bathrooms: 2,
     features: ["Loft", "Three Bedrooms", "Family Layout", "Bonus Space"],
+    image: "/preview_model/stonebrook.jpeg",
+    galleryUrl: "https://photos.google.com/share/AF1QipPJQQ_aFqGS7R5N3f1cf-VMBViBrN5FAjubLIvuJM-uY-itbbrlWkrQDeRbBz5oqg?key=dFg4THRQNzBQcThLS1VVdFYxd2FKSDNtaGdZTDJ3",
+    certifiedBuildPercent: 24,
+  },
+  {
+    id: "finished-mistwood",
+    name: "The Mistwood",
+    basePrice: 149000,
+    productType: "tiny-homes",
+    description:
+      "Gable Cabin with Dormer & Loft - 2 Bed/2 Bath. Nearly 1,000 sq.ft. of modern craftsmanship meets timeless cabin charm. Spacious living room, expanded kitchen with island, master suite, and loft space.",
+    baseDimensions: { width: 18, length: 54, height: 13 },
+    squareFootage: 972,
+    bedrooms: 2,
+    bathrooms: 2,
+    features: ["Loft with Window", "Dormer Windows", "Island Kitchen", "Master Suite"],
+    image: "/preview_model/mistwood.jpg",
+    galleryUrl: "https://photos.google.com/share/AF1QipO34i4Ooa7zsQ6qJQ4Do3hS9wTfC2lNhpIdCHFTay-KHWdWco-UCIVihHMm_b5qHA?key=TXBVVjloSHA1UTIzQUJ2OUtNS0Z6cE9EeVRtSEFB",
     certifiedBuildPercent: 24,
   },
   {
@@ -135,6 +230,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 2,
     bathrooms: 2,
     features: ["Wide Spaces", "Central Living", "Modern Design", "Dual Suites"],
+    image: "/preview_model/summitview.jpg",
     certifiedBuildPercent: 25,
   },
   {
@@ -150,6 +246,8 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 3,
     bathrooms: 2,
     features: ["Loft", "Rich Wood Finishes", "Open Living", "California Cool"],
+    image: "/preview_model/redwood.jpeg",
+    galleryUrl: "https://photos.google.com/share/AF1QipM_jWti0-3DDpZRtZQ5Rm7fH1BjrC7SeNwFvLU8600Wvf_t0SPnEzyyD9ygaC1pyw?key=SjFpTHhKMHc4aDFIRDhmVUlDZGF2MHAzTE9pLUlR",
     certifiedBuildPercent: 23,
   },
   {
@@ -165,6 +263,8 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 3,
     bathrooms: 2,
     features: ["Loft", "Designer Finishes", "Premium Choice", "Expansive Interiors"],
+    image: "/preview_model/howlridge.jpeg",
+    galleryUrl: "https://photos.google.com/share/AF1QipPj5Ubyq54GuaaTdgFqItXFHRY7nc5WalgEn4kClzeNI7mzCPn9ME6VeNLhbcw92A?key=amg0NWM2dzFWbmlpZ2MwSXBoQ2pXVTZmNHVicDVB",
     certifiedBuildPercent: 25,
   },
   {
@@ -179,6 +279,7 @@ export const wolfValleyProducts: ProductModel[] = [
     bedrooms: 1,
     bathrooms: 1,
     features: ["Custom Design", "Your Specifications", "Personalized Layout"],
+    image: "/preview_model/custom.jpg",
     certifiedBuildPercent: 22,
   },
 

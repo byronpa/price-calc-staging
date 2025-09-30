@@ -33,6 +33,7 @@ export interface ProductModel {
   bathrooms: number
   features: string[]
   image?: string
+  galleryUrl?: string // Photo gallery URL
   certifiedBuildPercent?: number // Add certified build percentage per model
 }
 

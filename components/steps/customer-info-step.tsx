@@ -105,11 +105,6 @@ const SALES_REPS = [
     email: "jacob@wolfvalleybuildings.com",
   },
   {
-    name: "Carson Hostetler",
-    phone: "682-499-2795",
-    email: "carson@wolfvalleybuildings.com",
-  },
-  {
     name: "Jeff Winans",
     phone: "682-349-1336",
     email: "jeff@wolfvalleybuildings.com",
