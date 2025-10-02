@@ -175,7 +175,7 @@ export function generateQuotePDF(quote: Quote) {
   }
 
   // Pricing Section
-  const pricingSectionHeight = 80
+  const pricingSectionHeight = 120
   if (yPos + pricingSectionHeight > 270) {
     doc.addPage()
     yPos = 20
@@ -201,11 +201,27 @@ export function generateQuotePDF(quote: Quote) {
   doc.setFont("helvetica", "normal")
   doc.setTextColor(...brandColors.dark)
 
+  // Calculate base price with dimensions
+  const baseSqFt = quote.product.baseDimensions.width * quote.product.baseDimensions.length
+  const currentSqFt = quote.dimensions.width * quote.dimensions.length
+  const sizeMultiplier = baseSqFt > 0 ? currentSqFt / baseSqFt : 1
+  const basePrice = Math.round(quote.product.basePrice * sizeMultiplier)
+
   // Base price
   doc.text("Base Building Price:", 20, yPos)
   doc.setTextColor(...brandColors.secondary)
-  doc.text(`$${quote.product.basePrice.toLocaleString()}`, 165, yPos)
+  doc.text(`$${basePrice.toLocaleString()}`, 165, yPos)
   doc.setTextColor(...brandColors.dark)
+
+  // Custom size fee (10%)
+  if (quote.customSize) {
+    yPos += 7
+    const customSizeFee = Math.round(basePrice * 0.1)
+    doc.text("Custom Size Fee (10%):", 20, yPos)
+    doc.setTextColor(...brandColors.secondary)
+    doc.text(`$${customSizeFee.toLocaleString()}`, 165, yPos)
+    doc.setTextColor(...brandColors.dark)
+  }
 
   // Options
   if (quote.options && quote.options.length > 0) {
@@ -217,10 +233,78 @@ export function generateQuotePDF(quote: Quote) {
     doc.setTextColor(...brandColors.dark)
   }
 
+  // Deletion Discounts
+  if (quote.pricing.deletions) {
+    const subtotalBeforeFees = basePrice * (quote.customSize ? 1.1 : 1) + (quote.options?.reduce((sum, opt) => sum + opt.price, 0) || 0)
+    
+    if (quote.pricing.deletions.finish) {
+      yPos += 7
+      const deletionAmount = Math.round(subtotalBeforeFees * 0.15)
+      doc.setTextColor(34, 139, 34) // Green color for discounts
+      doc.text("Delete Finish Package:", 20, yPos)
+      doc.text(`-$${deletionAmount.toLocaleString()}`, 165, yPos)
+      doc.setTextColor(...brandColors.dark)
+    }
+    
+    if (quote.pricing.deletions.insulation) {
+      yPos += 7
+      const deletionAmount = Math.round(subtotalBeforeFees * 0.03)
+      doc.setTextColor(34, 139, 34)
+      doc.text("Delete Insulation:", 20, yPos)
+      doc.text(`-$${deletionAmount.toLocaleString()}`, 165, yPos)
+      doc.setTextColor(...brandColors.dark)
+    }
+    
+    if (quote.pricing.deletions.electrical) {
+      yPos += 7
+      const deletionAmount = Math.round(subtotalBeforeFees * 0.04)
+      doc.setTextColor(34, 139, 34)
+      doc.text("Delete Electrical:", 20, yPos)
+      doc.text(`-$${deletionAmount.toLocaleString()}`, 165, yPos)
+      doc.setTextColor(...brandColors.dark)
+    }
+    
+    if (quote.pricing.deletions.interior) {
+      yPos += 7
+      const deletionAmount = Math.round(subtotalBeforeFees * 0.05)
+      doc.setTextColor(34, 139, 34)
+      doc.text("Delete Interior Framing:", 20, yPos)
+      doc.text(`-$${deletionAmount.toLocaleString()}`, 165, yPos)
+      doc.setTextColor(...brandColors.dark)
+    }
+  }
+
+  // Subtotal
+  yPos += 7
+  doc.setFont("helvetica", "bold")
+  doc.text("Subtotal:", 20, yPos)
+  doc.setTextColor(...brandColors.secondary)
+  doc.text(`$${quote.pricing.subtotal.toLocaleString()}`, 165, yPos)
+  doc.setTextColor(...brandColors.dark)
+  doc.setFont("helvetica", "normal")
+
+  // Certified Build Fee
+  if (quote.pricing.certifiedBuildFee && quote.pricing.certifiedBuildFee > 0) {
+    yPos += 7
+    doc.text(`Certified Build (${quote.pricing.certifiedBuildPercent}%):`, 20, yPos)
+    doc.setTextColor(...brandColors.secondary)
+    doc.text(`$${quote.pricing.certifiedBuildFee.toLocaleString()}`, 165, yPos)
+    doc.setTextColor(...brandColors.dark)
+  }
+
+  // Rush Build Fee
+  if (quote.pricing.rushBuildFee && quote.pricing.rushBuildFee > 0) {
+    yPos += 7
+    doc.text(`Rush Build (${quote.pricing.rushBuildPercent}%):`, 20, yPos)
+    doc.setTextColor(...brandColors.secondary)
+    doc.text(`$${quote.pricing.rushBuildFee.toLocaleString()}`, 165, yPos)
+    doc.setTextColor(...brandColors.dark)
+  }
+
   // Delivery
   if (quote.pricing.deliveryPrice > 0) {
     yPos += 7
-    doc.text("Delivery:", 20, yPos)
+    doc.text("Delivery (Non-Taxable):", 20, yPos)
     doc.setTextColor(...brandColors.secondary)
     doc.text(`$${quote.pricing.deliveryPrice.toLocaleString()}`, 165, yPos)
     doc.setTextColor(...brandColors.dark)

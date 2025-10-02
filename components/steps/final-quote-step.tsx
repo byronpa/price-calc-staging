@@ -163,6 +163,9 @@ export function FinalQuoteStep() {
           wallHeight: state.dimensions?.wallHeight || state.product!.baseDimensions.height,
         },
         options: state.options || [],
+        customSize: state.customSize || false,
+        certifiedBuild: state.certifiedBuild || false,
+        rushBuild: state.rushBuild || false,
         delivery: state.delivery,
         pricing: {
           subtotal: state.pricing?.subtotal || 0,
@@ -173,6 +176,13 @@ export function FinalQuoteStep() {
           taxAmount: state.pricing?.taxAmount || 0,
           total: state.pricing?.total || 0,
           downPayment: (state.pricing as any)?.downPayment || 0,
+          onsiteFee: state.pricing?.onsiteFee,
+          onsiteFeePercent: state.pricing?.onsiteFeePercent,
+          certifiedBuildFee: state.pricing?.certifiedBuildFee,
+          certifiedBuildPercent: state.pricing?.certifiedBuildPercent,
+          rushBuildFee: state.pricing?.rushBuildFee,
+          rushBuildPercent: state.pricing?.rushBuildPercent,
+          deletions: state.pricing?.deletions,
         },
         rto: {
           enabled: state.rto?.enabled || false,
@@ -514,6 +524,55 @@ export function FinalQuoteStep() {
             <div className="flex justify-between text-green-600">
               <span className="stellar-body">Discount ({state.pricing?.discount}%):</span>
               <span className="stellar-body">-{formatCurrency(state.pricing?.discountAmount || 0)}</span>
+            </div>
+          )}
+          {/* Deletion Discounts */}
+          {state.pricing?.deletions?.finish && (
+            <div className="flex justify-between text-green-600">
+              <span className="stellar-body">Delete Finish Package:</span>
+              <span className="stellar-body">
+                -{formatCurrency((() => {
+                  const basePrice = state.product?.basePrice || 0
+                  const optionsTotal = state.options?.reduce((sum, opt) => sum + (opt.price || 0), 0) || 0
+                  return Math.round((basePrice + optionsTotal) * 0.15)
+                })())}
+              </span>
+            </div>
+          )}
+          {state.pricing?.deletions?.insulation && (
+            <div className="flex justify-between text-green-600">
+              <span className="stellar-body">Delete Insulation:</span>
+              <span className="stellar-body">
+                -{formatCurrency((() => {
+                  const basePrice = state.product?.basePrice || 0
+                  const optionsTotal = state.options?.reduce((sum, opt) => sum + (opt.price || 0), 0) || 0
+                  return Math.round((basePrice + optionsTotal) * 0.03)
+                })())}
+              </span>
+            </div>
+          )}
+          {state.pricing?.deletions?.electrical && (
+            <div className="flex justify-between text-green-600">
+              <span className="stellar-body">Delete Electrical:</span>
+              <span className="stellar-body">
+                -{formatCurrency((() => {
+                  const basePrice = state.product?.basePrice || 0
+                  const optionsTotal = state.options?.reduce((sum, opt) => sum + (opt.price || 0), 0) || 0
+                  return Math.round((basePrice + optionsTotal) * 0.04)
+                })())}
+              </span>
+            </div>
+          )}
+          {state.pricing?.deletions?.interior && (
+            <div className="flex justify-between text-green-600">
+              <span className="stellar-body">Delete Interior Framing:</span>
+              <span className="stellar-body">
+                -{formatCurrency((() => {
+                  const basePrice = state.product?.basePrice || 0
+                  const optionsTotal = state.options?.reduce((sum, opt) => sum + (opt.price || 0), 0) || 0
+                  return Math.round((basePrice + optionsTotal) * 0.05)
+                })())}
+              </span>
             </div>
           )}
           <div className="flex justify-between">

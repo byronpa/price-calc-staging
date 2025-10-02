@@ -85,6 +85,12 @@ export interface PricingDetails {
   taxAmount: number
   total: number
   downPayment: number
+  deletions?: {
+    finish: boolean
+    insulation: boolean
+    electrical: boolean
+    interior: boolean
+  }
 }
 
 export interface RTODetails {
@@ -124,6 +130,11 @@ export interface Quote {
     squareFootage: number
     bedrooms: number
     bathrooms: number
+    baseDimensions: {
+      width: number
+      length: number
+      height: number
+    }
   }
   dimensions: {
     width: number
@@ -143,6 +154,12 @@ export interface Quote {
     rushBuildFee?: number
     rushBuildPercent?: number
     total: number
+    deletions?: {
+      finish: boolean
+      insulation: boolean
+      electrical: boolean
+      interior: boolean
+    }
   }
   rto: {
     enabled: boolean
@@ -157,6 +174,7 @@ export interface Quote {
   buildType?: "fully-finished" | "partial" | "shell" // Add build type
   certifiedBuild?: boolean // Add certified build flag
   rushBuild?: boolean // Add rush build flag
+  customSize?: boolean // Add custom size flag
 }
 
 export interface WorkOrder extends Quote {

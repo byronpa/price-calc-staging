@@ -19,7 +19,7 @@ export function ProgressIndicator({ currentStep, totalSteps }: ProgressIndicator
   const steps = [
     { number: 0, title: "Customer Info", description: "customer info", key: "customer-info" },
     { number: 1, title: "Model Selection", description: "Choose model", key: "model-selection" },
-    { number: 2, title: "Dimensions", description: "Size & specs", key: "dimensions" },
+    { number: 2, title: "Dimensions & Colors", description: "Size & specs", key: "dimensions" },
     { number: 3, title: "Options", description: "Upgrades (custom only)", key: "options" },
     { number: 4, title: "Pricing", description: "Review costs", key: "pricing" },
     { number: 5, title: "Final Quote", description: "Complete", key: "final-quote" },
@@ -46,19 +46,24 @@ export function ProgressIndicator({ currentStep, totalSteps }: ProgressIndicator
   }
 
   if (isMobile) {
+    // Calculate current step index in visible steps
+    const currentVisibleIndex = visibleSteps.findIndex(s => s.number === step)
+    const currentStepNumber = currentVisibleIndex >= 0 ? currentVisibleIndex + 1 : step + 1
+    const totalVisibleSteps = visibleSteps.length
+    
     return (
       <div className="mb-8">
         <div className="flex items-center justify-between mb-4">
           <span className="text-sm font-medium text-gray-600">
-            Step {step + 1} of {total + 1}
+            Step {currentStepNumber} of {totalVisibleSteps}
           </span>
-          <span className="text-sm text-gray-500">{Math.round((step / total) * 100)}% Complete</span>
+          <span className="text-sm text-gray-500">{Math.round(((currentStepNumber - 1) / (totalVisibleSteps - 1)) * 100)}% Complete</span>
         </div>
 
         <div className="w-full bg-gray-200 rounded-full h-2 mb-4">
           <div
             className="bg-blue-600 h-2 rounded-full transition-all duration-300 ease-in-out"
-            style={{ width: `${((step + 1) / (total + 1)) * 100}%` }}
+            style={{ width: `${(currentStepNumber / totalVisibleSteps) * 100}%` }}
           />
         </div>
 
@@ -111,7 +116,7 @@ export function ProgressIndicator({ currentStep, totalSteps }: ProgressIndicator
                 } ${isStepClickable(stepItem.number) ? "hover:scale-105" : ""}`}
                 title={isStepClickable(stepItem.number) ? `Go to ${stepItem.title}` : `Complete previous steps first`}
               >
-                {stepItem.number < step ? "✓" : stepItem.number + 1}
+                {stepItem.number < step ? "✓" : index + 1}
               </button>
               <div className="mt-2 text-center">
                 <div className="text-sm font-medium text-gray-900">{stepItem.title}</div>

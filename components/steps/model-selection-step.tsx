@@ -23,6 +23,16 @@ export function ModelSelectionStep() {
         wallHeight: model.baseDimensions.height,
       },
     })
+    
+    // Automatically enable custom size for custom models
+    const isCustomModel = model.id?.toLowerCase().includes("custom") || model.name?.toLowerCase().includes("custom")
+    if (isCustomModel) {
+      dispatch({ type: "SET_CUSTOM_SIZE", payload: true })
+    } else {
+      // Reset custom size for non-custom models
+      dispatch({ type: "SET_CUSTOM_SIZE", payload: false })
+    }
+    
     // Move forward automatically after selecting a model
     if (isProductTypeComplete() && isCustomerInfoComplete()) {
       dispatch({ type: "SET_STEP", payload: 2 })

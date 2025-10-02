@@ -118,7 +118,7 @@ export function BuildingDimensionsStep() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
-              <span>Building Dimensions</span>
+              <span>Dimensions</span>
               {isDimensionsLocked() && <Lock className="w-4 h-4 text-gray-500" />}
             </CardTitle>
           </CardHeader>

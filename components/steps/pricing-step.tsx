@@ -29,19 +29,19 @@ const TAX_RATES: Record<string, number> = {
 export function PricingStep() {
   const { state, dispatch } = useQuote()
   const [paymentType, setPaymentType] = useState<"cash" | "financing" | "rto">("cash")
-  const [discountPercent, setDiscountPercent] = useState(0)
-  const [downPayment, setDownPayment] = useState(0)
+  const [discountPercent, setDiscountPercent] = useState(state.pricing?.discount || 0)
+  const [downPayment, setDownPayment] = useState(state.pricing?.downPayment || 0)
   const [deliveryDistance, setDeliveryDistance] = useState(0)
-  const [taxRate, setTaxRate] = useState(0)
-  const [includeOnsiteFee, setIncludeOnsiteFee] = useState(false)
-  const [onsiteFeePercent, setOnsiteFeePercent] = useState(10)
+  const [taxRate, setTaxRate] = useState(state.pricing?.taxRate || 0)
+  const [includeOnsiteFee, setIncludeOnsiteFee] = useState((state.pricing?.onsiteFee || 0) > 0)
+  const [onsiteFeePercent, setOnsiteFeePercent] = useState(state.pricing?.onsiteFeePercent || 10)
   const [certifiedBuild, setCertifiedBuild] = useState(state.certifiedBuild || false)
   const [rushBuild, setRushBuild] = useState(state.rushBuild || false)
-  // Removal toggles (sequential)
-  const [removeFinishPackage, setRemoveFinishPackage] = useState(false)
-  const [removeInsulation, setRemoveInsulation] = useState(false)
-  const [removeElectrical, setRemoveElectrical] = useState(false)
-  const [removeInteriorFraming, setRemoveInteriorFraming] = useState(false)
+  // Removal toggles (sequential) - initialize from saved state
+  const [removeFinishPackage, setRemoveFinishPackage] = useState(state.pricing?.deletions?.finish || false)
+  const [removeInsulation, setRemoveInsulation] = useState(state.pricing?.deletions?.insulation || false)
+  const [removeElectrical, setRemoveElectrical] = useState(state.pricing?.deletions?.electrical || false)
+  const [removeInteriorFraming, setRemoveInteriorFraming] = useState(state.pricing?.deletions?.interior || false)
 
   // Reduction percentages (tweak as needed)
   const REDUCTION_PCT = {
@@ -299,9 +299,11 @@ export function PricingStep() {
   }
 
   const handleBack = () => {
+    // If we're in step 4 (Pricing) and customSize is false, skip step 3 (Options) and go to step 2 (Dimensions)
+    const previousStep = state.currentStep === 4 && !state.customSize ? 2 : state.currentStep - 1
     dispatch({
       type: "SET_STEP",
-      payload: state.currentStep - 1,
+      payload: previousStep,
     })
   }
 
