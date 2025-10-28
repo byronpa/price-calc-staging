@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { OptionsDatabase } from "@/lib/database-options"
 import { cookies } from "next/headers"
 import { DatabaseService } from "@/lib/database"
+import { isAdmin } from "@/lib/roles"
 
 interface CsvRow {
   [key: string]: string
@@ -206,9 +207,7 @@ export async function POST(request: NextRequest) {
     }
 
     const email = session.email?.toLowerCase?.() || ""
-    const local = email.split("@")[0]
-    const adminLocals = new Set(["waldon", "kendall", "charles"]) // admin names
-    if (!adminLocals.has(local)) {
+    if (!isAdmin(email)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
 

@@ -24,6 +24,17 @@ export interface UserSession {
   created_at: Date
 }
 
+export interface SalesRep {
+  _id?: string
+  id: string
+  name: string
+  email: string
+  phone?: string
+  active: boolean
+  created_at: Date
+  updated_at: Date
+}
+
 export class DatabaseService {
   static async connect() {
     if (isConnected) {
@@ -52,6 +63,79 @@ export class DatabaseService {
   static async getUserSessionsCollection(): Promise<Collection<UserSession>> {
     const database = await this.connect()
     return database.collection<UserSession>("user_sessions")
+  }
+
+  static async getRepsCollection(): Promise<Collection<SalesRep>> {
+    const database = await this.connect()
+    return database.collection<SalesRep>("reps")
+  }
+
+  static async listReps(): Promise<SalesRep[]> {
+    const collection = await this.getRepsCollection()
+    return collection.find({}).sort({ name: 1 }).toArray()
+  }
+
+  static async createRep(rep: { name: string; email: string; phone?: string }): Promise<SalesRep> {
+    const collection = await this.getRepsCollection()
+    const now = new Date()
+    const id = rep.email.toLowerCase()
+
+    const existing = await collection.findOne({ id })
+    if (existing) {
+      throw new Error("Rep with this email already exists")
+    }
+
+    const newRep: SalesRep = {
+      id,
+      name: rep.name,
+      email: rep.email.toLowerCase(),
+      phone: rep.phone,
+      active: true,
+      created_at: now,
+      updated_at: now,
+    }
+
+    const result = await collection.insertOne(newRep)
+    return { ...newRep, _id: result.insertedId.toString() }
+  }
+
+  static async updateRep(id: string, update: Partial<Omit<SalesRep, "_id" | "id" | "created_at">>): Promise<SalesRep | null> {
+    const collection = await this.getRepsCollection()
+    const now = new Date()
+    const result = await collection.findOneAndUpdate(
+      { id },
+      { $set: { ...update, updated_at: now } },
+      { returnDocument: "after" },
+    )
+    // Some driver typings return ModifyResult with .value; fall back to result as-is if needed
+    // @ts-expect-error - value exists on driver ModifyResult
+    return result?.value ?? (result as unknown as SalesRep | null) ?? null
+  }
+
+  static async deleteRep(id: string): Promise<boolean> {
+    const collection = await this.getRepsCollection()
+    const result = await collection.deleteOne({ id })
+    return result.deletedCount === 1
+  }
+
+  static async changeRepEmail(id: string, newEmail: string): Promise<SalesRep | null> {
+    const collection = await this.getRepsCollection()
+    const newId = newEmail.toLowerCase()
+
+    // Ensure no duplicate
+    const existing = await collection.findOne({ id: newId })
+    if (existing) {
+      throw new Error("A rep with the new email already exists")
+    }
+
+    const now = new Date()
+    const result = await collection.findOneAndUpdate(
+      { id },
+      { $set: { id: newId, email: newId, updated_at: now } },
+      { returnDocument: "after" },
+    )
+    // @ts-expect-error value exists on driver ModifyResult
+    return result?.value ?? (result as unknown as SalesRep | null) ?? null
   }
 
   static async createVerificationCode(email: string, code: string, expirationMinutes = 10) {

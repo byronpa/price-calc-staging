@@ -22,7 +22,18 @@ export function BuildingDimensionsStep() {
     roof: defaultColorSelections.roof,
     siding: defaultColorSelections.siding,
     trim: defaultColorSelections.trim,
+    interiorFloor: defaultColorSelections.interiorFloor,
+    interiorWall: defaultColorSelections.interiorWall,
+    interiorTrim: defaultColorSelections.interiorTrim,
+    cabinet: defaultColorSelections.cabinet,
+    counterTop: defaultColorSelections.counterTop,
+    deck: defaultColorSelections.deck,
+    skirting: defaultColorSelections.skirting,
   })
+  const [deckEnabled, setDeckEnabled] = useState((state.options || []).some((o) => o.id === "deck-addition"))
+  const [deckWidth, setDeckWidth] = useState<number>(8)
+  const [deckLength, setDeckLength] = useState<number>(8)
+  const [skirtingEnabled, setSkirtingEnabled] = useState((state.options || []).some((o) => o.id === "skirting"))
 
   // Check if dimensions should be locked (for stock tiny homes)
   const isDimensionsLocked = () => {
@@ -32,6 +43,43 @@ export function BuildingDimensionsStep() {
     return isStockTinyHome && !isCustomSize
   }
 
+  const removeOptionById = (id: string) => {
+    const existing = state.options || []
+    dispatch({ type: "SET_OPTIONS", payload: existing.filter((o) => o.id !== id) as any })
+  }
+
+  const addOrUpdateDeckOption = (width: number, length: number) => {
+    const existing = state.options || []
+    const updated = existing.filter((o) => o.id !== "deck-addition")
+    updated.push({
+      id: "deck-addition",
+      name: `Deck (${width}' x ${length}')`,
+      price: 0,
+      category: "exterior",
+      productTypes: [state.product?.productType || ""],
+      selected: true,
+      description: "Deck added from Dimensions step",
+      quantity: 1,
+    } as any)
+    dispatch({ type: "SET_OPTIONS", payload: updated as any })
+  }
+
+  const addOrUpdateSkirtingOption = () => {
+    const existing = state.options || []
+    const updated = existing.filter((o) => o.id !== "skirting")
+    updated.push({
+      id: "skirting",
+      name: "Skirting",
+      price: 0,
+      category: "exterior",
+      productTypes: [state.product?.productType || ""],
+      selected: true,
+      description: "Skirting added from Dimensions step",
+      quantity: 1,
+    } as any)
+    dispatch({ type: "SET_OPTIONS", payload: updated as any })
+  }
+
   const handleDimensionChange = (field: string, value: string) => {
     if (isDimensionsLocked()) return // Don't allow changes for locked dimensions
 
@@ -39,27 +87,92 @@ export function BuildingDimensionsStep() {
     const updated = { ...dimensions, [field]: numValue }
     setDimensions(updated)
     dispatch({ type: "SET_DIMENSIONS", payload: updated })
+    // Keep deck option name updated when dimensions change
+    if (deckEnabled) {
+      addOrUpdateDeckOption(deckWidth, deckLength)
+    }
+  }
+
+  const revertToStandard = () => {
+    if (!state.product) return
+    const baseDimensions = {
+      width: state.product.baseDimensions.width,
+      length: state.product.baseDimensions.length,
+      wallHeight: state.product.baseDimensions.height,
+    }
+    setDimensions(baseDimensions)
+    dispatch({ type: "SET_DIMENSIONS", payload: baseDimensions })
+    setSelectedColors({
+      roof: defaultColorSelections.roof,
+      siding: defaultColorSelections.siding,
+      trim: defaultColorSelections.trim,
+      interiorFloor: defaultColorSelections.interiorFloor,
+      interiorWall: defaultColorSelections.interiorWall,
+      interiorTrim: defaultColorSelections.interiorTrim,
+      cabinet: defaultColorSelections.cabinet,
+      counterTop: defaultColorSelections.counterTop,
+      deck: defaultColorSelections.deck,
+      skirting: defaultColorSelections.skirting,
+    })
+    setDeckEnabled(false)
+    setSkirtingEnabled(false)
+    setDeckWidth(8)
+    setDeckLength(8)
+    dispatch({ type: "SET_OPTIONS", payload: [] })
   }
 
   const handleNext = () => {
-    // Merge exterior color selections into options (dedup by id)
-    const colorOptions = ["roof", "siding", "trim"].map((category) => {
-      const color = wvbColors.find((c) => c.id === selectedColors[category])
-      return {
-        id: `${category}-${selectedColors[category]}`,
-        name: `${color?.name} ${category.charAt(0).toUpperCase() + category.slice(1)}`,
-        price: color?.price || 0,
-        category: `${category}-color`,
-        productTypes: [state.product?.productType || ""],
-        selected: true,
-        description: color?.description,
-        quantity: 1,
-      }
-    })
+    // Merge all color selections into options (dedup by id)
+    const colorOptions = Object.entries(selectedColors)
+      .map(([category, colorId]) => {
+        const color = wvbColors.find((c) => c.id === colorId)
+        return {
+          id: `${category}-${colorId}`,
+          name: `${color?.name} ${category.charAt(0).toUpperCase() + category.slice(1)}`,
+          price: color?.price || 0,
+          category: `${category}-color`,
+          productTypes: [state.product?.productType || ""],
+          selected: true,
+          description: color?.description,
+          quantity: 1,
+        }
+      })
+      .filter(Boolean)
 
     const existing = state.options || []
     const mergedById: Record<string, any> = {}
-    for (const opt of [...existing, ...colorOptions]) {
+    // Add decking/skirting selections as options
+    const deckingOptions = deckEnabled
+      ? [
+          {
+            id: `deck-addition`,
+            name: `Deck (${deckWidth}' x ${deckLength}')`,
+            price: 0,
+            category: "exterior",
+            productTypes: [state.product?.productType || ""],
+            selected: true,
+            description: "Deck added from Dimensions step",
+            quantity: 1,
+          },
+        ]
+      : []
+
+    const skirtingOptions = skirtingEnabled
+      ? [
+          {
+            id: `skirting`,
+            name: "Skirting",
+            price: 0,
+            category: "exterior",
+            productTypes: [state.product?.productType || ""],
+            selected: true,
+            description: "Skirting added from Dimensions step",
+            quantity: 1,
+          },
+        ]
+      : []
+
+    for (const opt of [...existing, ...colorOptions, ...deckingOptions, ...skirtingOptions]) {
       mergedById[opt.id] = opt
     }
     const mergedOptions = Object.values(mergedById)
@@ -131,6 +244,9 @@ export function BuildingDimensionsStep() {
                   const checked = c === true
                   setIsCustomSize(checked)
                   dispatch({ type: "SET_CUSTOM_SIZE", payload: checked })
+                  if (!checked) {
+                    revertToStandard()
+                  }
                 }}
               />
               <Label htmlFor="custom-size">Use custom size (adds 10% to price)</Label>
@@ -185,6 +301,80 @@ export function BuildingDimensionsStep() {
                 </Button>
               </div>
             )}
+
+            {/* Decking & Skirting Section */}
+            <div className="mt-6 space-y-4">
+              <h4 className="font-semibold text-gray-900">Decking & Skirting</h4>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="deck-enabled"
+                  checked={deckEnabled}
+                  onCheckedChange={(c) => {
+                    const enabled = c === true
+                    setDeckEnabled(enabled)
+                    if (enabled) {
+                      addOrUpdateDeckOption(deckWidth, deckLength)
+                    } else {
+                      removeOptionById("deck-addition")
+                    }
+                  }}
+                />
+                <Label htmlFor="deck-enabled">Add Deck</Label>
+              </div>
+              {deckEnabled && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pl-6">
+                  <div>
+                    <Label htmlFor="deck-width">Deck Width (feet)</Label>
+                    <Input
+                      id="deck-width"
+                      type="number"
+                      min="4"
+                      max="40"
+                      step="2"
+                      value={deckWidth.toString()}
+                      onChange={(e) => {
+                        const v = Number.parseFloat(e.target.value) || 0
+                        setDeckWidth(v)
+                        addOrUpdateDeckOption(v, deckLength)
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="deck-length">Deck Length (feet)</Label>
+                    <Input
+                      id="deck-length"
+                      type="number"
+                      min="4"
+                      max="60"
+                      step="2"
+                      value={deckLength.toString()}
+                      onChange={(e) => {
+                        const v = Number.parseFloat(e.target.value) || 0
+                        setDeckLength(v)
+                        addOrUpdateDeckOption(deckWidth, v)
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="skirting-enabled"
+                  checked={skirtingEnabled}
+                  onCheckedChange={(c) => {
+                    const enabled = c === true
+                    setSkirtingEnabled(enabled)
+                    if (enabled) {
+                      addOrUpdateSkirtingOption()
+                    } else {
+                      removeOptionById("skirting")
+                    }
+                  }}
+                />
+                <Label htmlFor="skirting-enabled">Add Skirting</Label>
+              </div>
+            </div>
           </CardContent>
         </Card>
 
@@ -279,7 +469,8 @@ export function BuildingDimensionsStep() {
         </Card>
       </div>
 
-      {/* Exterior Colors */}
+      {/* Exterior Colors */
+      }
       <Card>
         <CardHeader>
           <CardTitle>Exterior Colors</CardTitle>
@@ -330,6 +521,147 @@ export function BuildingDimensionsStep() {
                   onClick={() => setSelectedColors((prev) => ({ ...prev, trim: color.id }))}
                   className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
                     selectedColors.trim === color.id ? "border-wv-red bg-wv-red/10" : "border-gray-200 hover:border-wv-red/50"
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-full border-2 border-gray-300" style={{ backgroundColor: color.hexCode }} />
+                  <span className="text-xs text-center font-medium">{color.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Interior & Extras Colors */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Interior & Extras Colors</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Interior Floor */}
+          <div className="space-y-3">
+            <Label className="stellar-subheading">Interior Floor Color</Label>
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+              {colorsByCategory.interiorFloor.map((color) => (
+                <button
+                  key={`interiorFloor-${color.id}`}
+                  onClick={() => setSelectedColors((prev) => ({ ...prev, interiorFloor: color.id }))}
+                  className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
+                    selectedColors.interiorFloor === color.id ? "border-wv-red bg-wv-red/10" : "border-gray-200 hover:border-wv-red/50"
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-full border-2 border-gray-300" style={{ backgroundColor: color.hexCode }} />
+                  <span className="text-xs text-center font-medium">{color.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Interior Wall */}
+          <div className="space-y-3">
+            <Label className="stellar-subheading">Interior Wall Color</Label>
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+              {colorsByCategory.interiorWall.map((color) => (
+                <button
+                  key={`interiorWall-${color.id}`}
+                  onClick={() => setSelectedColors((prev) => ({ ...prev, interiorWall: color.id }))}
+                  className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
+                    selectedColors.interiorWall === color.id ? "border-wv-red bg-wv-red/10" : "border-gray-200 hover:border-wv-red/50"
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-full border-2 border-gray-300" style={{ backgroundColor: color.hexCode }} />
+                  <span className="text-xs text-center font-medium">{color.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Interior Trim */}
+          <div className="space-y-3">
+            <Label className="stellar-subheading">Interior Trim Color</Label>
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+              {colorsByCategory.interiorTrim.map((color) => (
+                <button
+                  key={`interiorTrim-${color.id}`}
+                  onClick={() => setSelectedColors((prev) => ({ ...prev, interiorTrim: color.id }))}
+                  className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
+                    selectedColors.interiorTrim === color.id ? "border-wv-red bg-wv-red/10" : "border-gray-200 hover:border-wv-red/50"
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-full border-2 border-gray-300" style={{ backgroundColor: color.hexCode }} />
+                  <span className="text-xs text-center font-medium">{color.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Cabinet Color */}
+          <div className="space-y-3">
+            <Label className="stellar-subheading">Cabinet Color</Label>
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+              {colorsByCategory.cabinet.map((color) => (
+                <button
+                  key={`cabinet-${color.id}`}
+                  onClick={() => setSelectedColors((prev) => ({ ...prev, cabinet: color.id }))}
+                  className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
+                    selectedColors.cabinet === color.id ? "border-wv-red bg-wv-red/10" : "border-gray-200 hover:border-wv-red/50"
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-full border-2 border-gray-300" style={{ backgroundColor: color.hexCode }} />
+                  <span className="text-xs text-center font-medium">{color.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Counter Top Color */}
+          <div className="space-y-3">
+            <Label className="stellar-subheading">Counter Top Color</Label>
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+              {colorsByCategory.counterTop.map((color) => (
+                <button
+                  key={`counterTop-${color.id}`}
+                  onClick={() => setSelectedColors((prev) => ({ ...prev, counterTop: color.id }))}
+                  className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
+                    selectedColors.counterTop === color.id ? "border-wv-red bg-wv-red/10" : "border-gray-200 hover:border-wv-red/50"
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-full border-2 border-gray-300" style={{ backgroundColor: color.hexCode }} />
+                  <span className="text-xs text-center font-medium">{color.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Deck Color */}
+          <div className="space-y-3">
+            <Label className="stellar-subheading">Deck Color</Label>
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+              {colorsByCategory.deck.map((color) => (
+                <button
+                  key={`deck-${color.id}`}
+                  onClick={() => setSelectedColors((prev) => ({ ...prev, deck: color.id }))}
+                  className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
+                    selectedColors.deck === color.id ? "border-wv-red bg-wv-red/10" : "border-gray-200 hover:border-wv-red/50"
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-full border-2 border-gray-300" style={{ backgroundColor: color.hexCode }} />
+                  <span className="text-xs text-center font-medium">{color.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Skirting Color */}
+          <div className="space-y-3">
+            <Label className="stellar-subheading">Skirting Color</Label>
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+              {colorsByCategory.skirting.map((color) => (
+                <button
+                  key={`skirting-${color.id}`}
+                  onClick={() => setSelectedColors((prev) => ({ ...prev, skirting: color.id }))}
+                  className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
+                    selectedColors.skirting === color.id ? "border-wv-red bg-wv-red/10" : "border-gray-200 hover:border-wv-red/50"
                   }`}
                 >
                   <div className="w-8 h-8 rounded-full border-2 border-gray-300" style={{ backgroundColor: color.hexCode }} />

@@ -5,6 +5,7 @@ import type React from "react"
 import { useState, useEffect } from "react"
 import { useQuote } from "@/context/quote-context"
 import { useAuth } from "@/context/auth-context"
+import { isAdmin as isAdminRole } from "@/lib/roles"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -40,6 +41,13 @@ export function OptionsStep() {
     roof: defaultColorSelections.roof,
     siding: defaultColorSelections.siding,
     trim: defaultColorSelections.trim,
+    interiorFloor: defaultColorSelections.interiorFloor,
+    interiorWall: defaultColorSelections.interiorWall,
+    interiorTrim: defaultColorSelections.interiorTrim,
+    cabinet: defaultColorSelections.cabinet,
+    counterTop: defaultColorSelections.counterTop,
+    deck: defaultColorSelections.deck,
+    skirting: defaultColorSelections.skirting,
   })
 
   // CSV Upload States
@@ -61,9 +69,8 @@ export function OptionsStep() {
   const [useDatabase, setUseDatabase] = useState(false)
   const [isLoadingOptions, setIsLoadingOptions] = useState(false)
 
-  // Admin check from email local-part
-  const emailLocal = (user?.email || "").toLowerCase().split("@")[0]
-  const isAdmin = new Set(["waldon", "kendall", "charles"]).has(emailLocal)
+  // Admin check via centralized roles helper
+  const isAdmin = isAdminRole(user?.email)
 
   useEffect(() => {
     const loadOptionsFromDatabase = async () => {
@@ -634,6 +641,22 @@ export function OptionsStep() {
     setSelectedOptions([])
   }
 
+  // Selected color counts
+  const exteriorColorCategories = ["roof", "siding", "trim"] as const
+  const hasDeckFromDimensions = (state.options || []).some((o) => o.id === "deck-addition")
+  const hasSkirtingFromDimensions = (state.options || []).some((o) => o.id === "skirting")
+  const interiorExtrasCategories: string[] = [
+    "interiorFloor",
+    "interiorWall",
+    "interiorTrim",
+    "cabinet",
+    "counterTop",
+  ]
+  if (hasDeckFromDimensions) interiorExtrasCategories.push("deck")
+  if (hasSkirtingFromDimensions) interiorExtrasCategories.push("skirting")
+  const exteriorSelectedCount = exteriorColorCategories.filter((c) => !!selectedColors[c]).length
+  const interiorSelectedCount = interiorExtrasCategories.filter((c) => !!selectedColors[c as keyof typeof selectedColors]).length
+
   const handleNext = () => {
     // Add color selections to options
     const colorOptions = Object.entries(selectedColors)
@@ -1172,7 +1195,7 @@ export function OptionsStep() {
                 <div className="flex items-center space-x-3">
                   <span className="stellar-subheading text-wv-navy">Exterior Colors</span>
                   <Badge variant="outline" className="bg-wv-gold/10 text-wv-navy border-wv-gold">
-                    3 selected
+                    {exteriorSelectedCount} selected
                   </Badge>
                 </div>
                 <Badge variant="secondary" className="bg-wv-gold text-wv-navy">
@@ -1299,6 +1322,175 @@ export function OptionsStep() {
                     </div>
                   </div>
                 </div>
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+
+          {/* Interior and Additional Colors */}
+          <AccordionItem value="interior-colors" className="border rounded-lg">
+            <AccordionTrigger className="px-6 py-4 hover:no-underline">
+              <div className="flex items-center justify-between w-full">
+                <div className="flex items-center space-x-3">
+                  <span className="stellar-subheading text-wv-navy">Interior & Extras Colors</span>
+                  <Badge variant="outline" className="bg-wv-gold/10 text-wv-navy border-wv-gold">
+                    {interiorSelectedCount} selected
+                  </Badge>
+                </div>
+                <Badge variant="secondary" className="bg-wv-gold text-wv-navy">Included</Badge>
+              </div>
+            </AccordionTrigger>
+            <AccordionContent className="px-6 pb-4">
+              <div className="space-y-6">
+                {/* Interior Floor */}
+                <div className="space-y-3">
+                  <Label className="stellar-subheading text-wv-navy">Interior Floor Color</Label>
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                    {colorsByCategory.interiorFloor.map((color) => (
+                      <button
+                        key={`interiorFloor-${color.id}`}
+                        onClick={() => handleColorSelection("interiorFloor", color.id)}
+                        className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
+                          selectedColors.interiorFloor === color.id
+                            ? "border-wv-red bg-wv-red/10"
+                            : "border-gray-200 hover:border-wv-red/50"
+                        }`}
+                      >
+                        <div className="w-8 h-8 rounded-full border-2 border-gray-300" style={{ backgroundColor: color.hexCode }} />
+                        <span className="text-xs text-center font-medium">{color.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Interior Wall */}
+                <div className="space-y-3">
+                  <Label className="stellar-subheading text-wv-navy">Interior Wall Color</Label>
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                    {colorsByCategory.interiorWall.map((color) => (
+                      <button
+                        key={`interiorWall-${color.id}`}
+                        onClick={() => handleColorSelection("interiorWall", color.id)}
+                        className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
+                          selectedColors.interiorWall === color.id
+                            ? "border-wv-red bg-wv-red/10"
+                            : "border-gray-200 hover:border-wv-red/50"
+                        }`}
+                      >
+                        <div className="w-8 h-8 rounded-full border-2 border-gray-300" style={{ backgroundColor: color.hexCode }} />
+                        <span className="text-xs text-center font-medium">{color.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Interior Trim */}
+                <div className="space-y-3">
+                  <Label className="stellar-subheading text-wv-navy">Interior Trim Color</Label>
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                    {colorsByCategory.interiorTrim.map((color) => (
+                      <button
+                        key={`interiorTrim-${color.id}`}
+                        onClick={() => handleColorSelection("interiorTrim", color.id)}
+                        className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
+                          selectedColors.interiorTrim === color.id
+                            ? "border-wv-red bg-wv-red/10"
+                            : "border-gray-200 hover:border-wv-red/50"
+                        }`}
+                      >
+                        <div className="w-8 h-8 rounded-full border-2 border-gray-300" style={{ backgroundColor: color.hexCode }} />
+                        <span className="text-xs text-center font-medium">{color.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Cabinet Color */}
+                <div className="space-y-3">
+                  <Label className="stellar-subheading text-wv-navy">Cabinet Color</Label>
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                    {colorsByCategory.cabinet.map((color) => (
+                      <button
+                        key={`cabinet-${color.id}`}
+                        onClick={() => handleColorSelection("cabinet", color.id)}
+                        className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
+                          selectedColors.cabinet === color.id
+                            ? "border-wv-red bg-wv-red/10"
+                            : "border-gray-200 hover:border-wv-red/50"
+                        }`}
+                      >
+                        <div className="w-8 h-8 rounded-full border-2 border-gray-300" style={{ backgroundColor: color.hexCode }} />
+                        <span className="text-xs text-center font-medium">{color.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Counter Top Color */}
+                <div className="space-y-3">
+                  <Label className="stellar-subheading text-wv-navy">Counter Top Color</Label>
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                    {colorsByCategory.counterTop.map((color) => (
+                      <button
+                        key={`counterTop-${color.id}`}
+                        onClick={() => handleColorSelection("counterTop", color.id)}
+                        className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
+                          selectedColors.counterTop === color.id
+                            ? "border-wv-red bg-wv-red/10"
+                            : "border-gray-200 hover:border-wv-red/50"
+                        }`}
+                      >
+                        <div className="w-8 h-8 rounded-full border-2 border-gray-300" style={{ backgroundColor: color.hexCode }} />
+                        <span className="text-xs text-center font-medium">{color.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Deck Color */}
+                {hasDeckFromDimensions && (
+                  <div className="space-y-3">
+                    <Label className="stellar-subheading text-wv-navy">Deck Color</Label>
+                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                      {colorsByCategory.deck.map((color) => (
+                        <button
+                          key={`deck-${color.id}`}
+                          onClick={() => handleColorSelection("deck", color.id)}
+                          className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
+                            selectedColors.deck === color.id
+                              ? "border-wv-red bg-wv-red/10"
+                              : "border-gray-200 hover:border-wv-red/50"
+                          }`}
+                        >
+                          <div className="w-8 h-8 rounded-full border-2 border-gray-300" style={{ backgroundColor: color.hexCode }} />
+                          <span className="text-xs text-center font-medium">{color.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Skirting Color */}
+                {hasSkirtingFromDimensions && (
+                  <div className="space-y-3">
+                    <Label className="stellar-subheading text-wv-navy">Skirting Color</Label>
+                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                      {colorsByCategory.skirting.map((color) => (
+                        <button
+                          key={`skirting-${color.id}`}
+                          onClick={() => handleColorSelection("skirting", color.id)}
+                          className={`flex flex-col items-center space-y-2 p-2 rounded-lg border-2 transition-all ${
+                            selectedColors.skirting === color.id
+                              ? "border-wv-red bg-wv-red/10"
+                              : "border-gray-200 hover:border-wv-red/50"
+                          }`}
+                        >
+                          <div className="w-8 h-8 rounded-full border-2 border-gray-300" style={{ backgroundColor: color.hexCode }} />
+                          <span className="text-xs text-center font-medium">{color.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </AccordionContent>
           </AccordionItem>

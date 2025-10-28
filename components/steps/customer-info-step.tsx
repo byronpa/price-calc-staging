@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { useQuote } from "@/context/quote-context";
+import { useAuth } from "@/context/auth-context";
+import { isRepsManager } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,7 +15,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { User, Building2 } from "lucide-react";
+import { User, Building2, Pencil } from "lucide-react";
+import Link from "next/link";
 
 const US_STATES = [
   "AL",
@@ -68,53 +71,16 @@ const US_STATES = [
   "WY",
 ];
 
-const SALES_REPS = [
-  {
-    name: "Kendall Hostetler",
-    phone: "682-257-1762",
-    email: "kendall@wolfvalleybuildings.com",
-  },
-  {
-    name: "Waldon Fenster",
-    phone: "307-624-0015",
-    email: "waldon@wolfvalleybuildings.com",
-  },
-  {
-    name: "Charles Villalobos",
-    phone: "817-240-9240",
-    email: "charles@wolfvalleybuildings.com",
-  },
-  {
-    name: "Steven Lockwood",
-    phone: "682-877-8066",
-    email: "steven@wolfvalleybuildings.com",
-  },
-  {
-    name: "Luis Enriquez",
-    phone: "682-382-3922",
-    email: "luis@wolfvalleybuildings.com",
-  },
-  {
-    name: "Jonathan Barnes",
-    phone: "682-356-6711",
-    email: "jonathan@wolfvalleybuildings.com",
-  },
-  {
-    name: "Jacob Peters",
-    phone: "682-647-6335",
-    email: "jacob@wolfvalleybuildings.com",
-  },
-  {
-    name: "Jeff Winans",
-    phone: "682-349-1336",
-    email: "jeff@wolfvalleybuildings.com",
-  },
-];
+type ApiRep = { id: string; name: string; email: string; phone?: string; active: boolean };
 
 export function CustomerInfoStep() {
   const { state, dispatch } = useQuote();
+  const { user } = useAuth();
   const [customerEmailError, setCustomerEmailError] = useState("");
   const [salesRepEmailError, setSalesRepEmailError] = useState("");
+  const [reps, setReps] = useState<ApiRep[]>([]);
+  const [isLoadingReps, setIsLoadingReps] = useState(false);
+  const isManager = isRepsManager(user?.email);
 
   // Pre-populate customer state to "TX" once on mount
   useEffect(() => {
@@ -125,6 +91,27 @@ export function CustomerInfoStep() {
       });
     }
   }, [state.customer.state, dispatch]);
+
+  // Load reps from API
+  useEffect(() => {
+    const load = async () => {
+      setIsLoadingReps(true);
+      try {
+        const res = await fetch("/api/reps", { cache: "no-store" });
+        const data = await res.json();
+        if (res.ok) {
+          setReps(Array.isArray(data.reps) ? data.reps : []);
+        } else {
+          setReps([]);
+        }
+      } catch {
+        setReps([]);
+      } finally {
+        setIsLoadingReps(false);
+      }
+    };
+    load();
+  }, []);
 
   // Email validation function
   const validateEmail = (email: string): boolean => {
@@ -165,7 +152,7 @@ export function CustomerInfoStep() {
   };
 
   const handleSalesRepSelect = (repName: string) => {
-    const selectedRep = SALES_REPS.find((rep) => rep.name === repName);
+    const selectedRep = reps.find((rep) => rep.name === repName);
     if (selectedRep) {
       dispatch({
         type: "SET_SALES_REP",
@@ -349,10 +336,19 @@ export function CustomerInfoStep() {
       {/* Sales Representative */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <Building2 className="w-5 h-5" />
-            <span>Sales Representative</span>
-          </CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center space-x-2">
+              <Building2 className="w-5 h-5" />
+              <span>Sales Representative</span>
+            </CardTitle>
+            {isManager && (
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/reps">
+                  <Pencil className="w-4 h-4 mr-1" /> Edit Reps
+                </Link>
+              </Button>
+            )}
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
@@ -360,14 +356,15 @@ export function CustomerInfoStep() {
             <Select
               value={state.salesRep.name || ""}
               onValueChange={handleSalesRepSelect}
+              disabled={isLoadingReps}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Select a sales representative" />
+                <SelectValue placeholder={isLoadingReps ? "Loading reps..." : "Select a sales representative"} />
               </SelectTrigger>
               <SelectContent>
-                {SALES_REPS.map((rep) => (
-                  <SelectItem key={rep.name} value={rep.name}>
-                    {rep.name} - {rep.phone}
+                {reps.map((rep) => (
+                  <SelectItem key={rep.id} value={rep.name}>
+                    {rep.name}{rep.phone ? ` - ${rep.phone}` : ""}
                   </SelectItem>
                 ))}
               </SelectContent>

@@ -158,10 +158,25 @@ export const colorsByCategory = {
   roof: wvbColors.filter((color) => color.category.includes("roof")),
   siding: wvbColors.filter((color) => color.category.includes("siding")),
   trim: wvbColors.filter((color) => color.category.includes("trim")),
+  // New color categories reuse the same palette for now
+  interiorFloor: wvbColors,
+  interiorWall: wvbColors,
+  interiorTrim: wvbColors,
+  cabinet: wvbColors,
+  counterTop: wvbColors,
+  deck: wvbColors,
+  skirting: wvbColors,
 }
 
 export const defaultColorSelections = {
   roof: "charcoal",
   siding: "polar-white",
   trim: "pure-white",
+  interiorFloor: "light-gray",
+  interiorWall: "ivory",
+  interiorTrim: "pure-white",
+  cabinet: "pure-white",
+  counterTop: "stone",
+  deck: "brown",
+  skirting: "charcoal",
 }
