@@ -8,6 +8,16 @@ import { Label } from "@/components/ui/label"
 import { Trash2, Plus, Loader2, Pencil, X, Check } from "lucide-react"
 import { useAuth } from "@/context/auth-context"
 import { isRepsManager } from "@/lib/roles"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 interface Rep {
   id: string
@@ -18,10 +28,10 @@ interface Rep {
 }
 
 export default function RepsManagementPage() {
-  const { user } = useAuth()
+  const { user, isLoading } = useAuth()
   const isManager = isRepsManager(user?.email)
   const [reps, setReps] = useState<Rep[]>([])
-  const [isLoading, setIsLoading] = useState(false)
+  const [isWorking, setIsWorking] = useState(false)
   const [form, setForm] = useState<{ name: string; email: string; phone?: string }>({
     name: "",
     email: "",
@@ -35,6 +45,8 @@ export default function RepsManagementPage() {
     phone: "",
     active: true,
   })
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null)
 
   const formatPhoneInput = (raw: string) => {
     const digits = raw.replace(/\D/g, "").slice(0, 10)
@@ -44,7 +56,7 @@ export default function RepsManagementPage() {
   }
 
   const loadReps = async () => {
-    setIsLoading(true)
+    setIsWorking(true)
     setError(null)
     try {
       const res = await fetch("/api/reps", { cache: "no-store" })
@@ -54,16 +66,31 @@ export default function RepsManagementPage() {
     } catch (e: any) {
       setError(e?.message || "Failed to load reps")
     } finally {
-      setIsLoading(false)
+      setIsWorking(false)
     }
   }
 
   useEffect(() => {
     loadReps()
   }, [])
+  if (!isLoading && !isManager) {
+    return (
+      <div className="max-w-2xl mx-auto p-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Access denied</CardTitle>
+          </CardHeader>
+          <CardContent>
+            You do not have permission to access the reps management page.
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
 
   const createRep = async () => {
-    setIsLoading(true)
+    setIsWorking(true)
     setError(null)
     try {
       const res = await fetch("/api/reps", {
@@ -78,12 +105,12 @@ export default function RepsManagementPage() {
     } catch (e: any) {
       setError(e?.message || "Failed to create rep")
     } finally {
-      setIsLoading(false)
+      setIsWorking(false)
     }
   }
 
   const removeRep = async (id: string) => {
-    setIsLoading(true)
+    setIsWorking(true)
     setError(null)
     try {
       const res = await fetch(`/api/reps?id=${encodeURIComponent(id)}`, { method: "DELETE" })
@@ -93,7 +120,7 @@ export default function RepsManagementPage() {
     } catch (e: any) {
       setError(e?.message || "Failed to delete rep")
     } finally {
-      setIsLoading(false)
+      setIsWorking(false)
     }
   }
 
@@ -108,13 +135,26 @@ export default function RepsManagementPage() {
 
   const saveEdit = async () => {
     if (!editingId) return
-    setIsLoading(true)
+    setIsWorking(true)
     setError(null)
     try {
+      const normalizedNewEmail = (editForm.email || "").trim().toLowerCase()
+      const payload =
+        normalizedNewEmail && normalizedNewEmail !== editingId
+          ? {
+              id: editingId,
+              update: { name: editForm.name, phone: editForm.phone, active: editForm.active },
+              newEmail: normalizedNewEmail,
+            }
+          : {
+              id: editingId,
+              update: { name: editForm.name, phone: editForm.phone, active: editForm.active },
+            }
+
       const res = await fetch("/api/reps", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: editingId, update: { name: editForm.name, phone: editForm.phone, active: editForm.active }, newEmail: editForm.email }),
+        body: JSON.stringify(payload),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Failed to update rep")
@@ -123,7 +163,7 @@ export default function RepsManagementPage() {
     } catch (e: any) {
       setError(e?.message || "Failed to update rep")
     } finally {
-      setIsLoading(false)
+      setIsWorking(false)
     }
   }
 
@@ -159,8 +199,8 @@ export default function RepsManagementPage() {
             </div>
           </div>
           <div className="flex justify-end">
-            <Button onClick={createRep} disabled={isLoading || !form.name || !form.email}>
-              {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
+            <Button onClick={createRep} disabled={isWorking || !form.name || !form.email}>
+              {isWorking ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
               Add Rep
             </Button>
           </div>
@@ -173,7 +213,7 @@ export default function RepsManagementPage() {
           <CardTitle>Reps</CardTitle>
         </CardHeader>
         <CardContent>
-          {isLoading ? (
+          {isWorking ? (
             <div className="flex items-center text-gray-600">
               <Loader2 className="w-4 h-4 animate-spin mr-2" /> Loading reps...
             </div>
@@ -211,7 +251,7 @@ export default function RepsManagementPage() {
                           <Button variant="outline" size="sm" onClick={cancelEdit}>
                             <X className="w-4 h-4" />
                           </Button>
-                          <Button size="sm" onClick={saveEdit} disabled={isLoading || !editForm.name}>
+                          <Button size="sm" onClick={saveEdit} disabled={isWorking || !editForm.name}>
                             <Check className="w-4 h-4" />
                           </Button>
                         </>
@@ -222,7 +262,14 @@ export default function RepsManagementPage() {
                       )
                     )}
                     {isManager && (
-                      <Button variant="destructive" size="sm" onClick={() => removeRep(rep.id)}>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => {
+                          setPendingDelete({ id: rep.id, name: rep.name })
+                          setConfirmOpen(true)
+                        }}
+                      >
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     )}
@@ -233,6 +280,32 @@ export default function RepsManagementPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete rep?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete ? `Are you sure you want to delete ${pendingDelete.name}? This action cannot be undone.` : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setPendingDelete(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                if (pendingDelete) {
+                  await removeRep(pendingDelete.id)
+                  setPendingDelete(null)
+                }
+                setConfirmOpen(false)
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

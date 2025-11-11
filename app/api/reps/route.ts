@@ -59,16 +59,21 @@ export async function PUT(request: NextRequest) {
   // Change email/id if requested first
   if (typeof newEmail === "string" && newEmail.trim()) {
     try {
-      const changed = await DatabaseService.changeRepEmail(String(id).toLowerCase(), newEmail.trim())
-      if (!changed) {
-        return NextResponse.json({ error: "Rep not found" }, { status: 404 })
+      const currentId = String(id).toLowerCase()
+      const normalizedNew = newEmail.trim().toLowerCase()
+      if (normalizedNew !== currentId) {
+        const changed = await DatabaseService.changeRepEmail(currentId, normalizedNew)
+        if (!changed) {
+          return NextResponse.json({ error: "Rep not found" }, { status: 404 })
+        }
+        // If also has other updates, apply them to the new id
+        if (update && Object.keys(update).length > 0) {
+          const finalRep = await DatabaseService.updateRep(normalizedNew, update)
+          return NextResponse.json({ success: true, rep: finalRep })
+        }
+        return NextResponse.json({ success: true, rep: changed })
       }
-      // If also has other updates, apply them to the new id
-      if (update && Object.keys(update).length > 0) {
-        const finalRep = await DatabaseService.updateRep(String(newEmail).toLowerCase(), update)
-        return NextResponse.json({ success: true, rep: finalRep })
-      }
-      return NextResponse.json({ success: true, rep: changed })
+      // If the email didn't actually change, just fall through to regular update
     } catch (e: any) {
       return NextResponse.json({ error: e?.message || "Failed to change email" }, { status: 400 })
     }

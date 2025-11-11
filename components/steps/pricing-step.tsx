@@ -28,17 +28,20 @@ const TAX_RATES: Record<string, number> = {
 
 export function PricingStep() {
   const { state, dispatch } = useQuote()
+  const initialRemoveFinish = state.pricing?.deletions?.finish || false
   const [paymentType, setPaymentType] = useState<"cash" | "financing" | "rto">("cash")
   const [discountPercent, setDiscountPercent] = useState(state.pricing?.discount || 0)
   const [downPayment, setDownPayment] = useState(state.pricing?.downPayment || 0)
   const [deliveryDistance, setDeliveryDistance] = useState(0)
   const [taxRate, setTaxRate] = useState(state.pricing?.taxRate || 0)
-  const [includeOnsiteFee, setIncludeOnsiteFee] = useState((state.pricing?.onsiteFee || 0) > 0)
+  const [includeOnsiteFee, setIncludeOnsiteFee] = useState(
+    initialRemoveFinish && (state.pricing?.onsiteFee || 0) > 0,
+  )
   const [onsiteFeePercent, setOnsiteFeePercent] = useState(state.pricing?.onsiteFeePercent || 10)
   const [certifiedBuild, setCertifiedBuild] = useState(state.certifiedBuild || false)
   const [rushBuild, setRushBuild] = useState(state.rushBuild || false)
   // Removal toggles (sequential) - initialize from saved state
-  const [removeFinishPackage, setRemoveFinishPackage] = useState(state.pricing?.deletions?.finish || false)
+  const [removeFinishPackage, setRemoveFinishPackage] = useState(initialRemoveFinish)
   const [removeInsulation, setRemoveInsulation] = useState(state.pricing?.deletions?.insulation || false)
   const [removeElectrical, setRemoveElectrical] = useState(state.pricing?.deletions?.electrical || false)
   const [removeInteriorFraming, setRemoveInteriorFraming] = useState(state.pricing?.deletions?.interior || false)
@@ -67,6 +70,7 @@ export function PricingStep() {
   // Check if RTO is available for this product type
   const isRTOAvailable = () => {
     if (!state.product) return false
+    const overrideEnabled = removeFinishPackage && !includeOnsiteFee
     const productType = state.product.productType
 
     // RTO available for barns, sheds, loafing sheds, shells, and partials (without plumbing)
@@ -78,11 +82,11 @@ export function PricingStep() {
             option.category === "Utilities" &&
             (option.name.toLowerCase().includes("plumbing") || option.name.toLowerCase().includes("septic")),
         )
-        return !hasPlumbing
+        return !hasPlumbing || overrideEnabled
       }
       return true
     }
-    return false
+    return overrideEnabled
   }
 
   // Get maximum discount based on payment type
@@ -253,6 +257,12 @@ export function PricingStep() {
     dispatch({ type: "SET_RUSH_BUILD", payload: checked })
   }
 
+  useEffect(() => {
+    if (!removeFinishPackage && includeOnsiteFee) {
+      setIncludeOnsiteFee(false)
+    }
+  }, [removeFinishPackage, includeOnsiteFee])
+
   const handleNext = () => {
     dispatch({
       type: "SET_PRICING",
@@ -409,6 +419,8 @@ export function PricingStep() {
                       if (checked) {
                         setCertifiedBuild(false)
                         dispatch({ type: "SET_CERTIFIED_BUILD", payload: false })
+                  } else {
+                    setIncludeOnsiteFee(false)
                       }
                     }}
                   />
@@ -535,43 +547,45 @@ export function PricingStep() {
           <Separator />
 
           {/* Onsite Fee */}
-          <div className="space-y-3">
-            <div className="flex items-center space-x-2">
-              <Wrench className="w-4 h-4" />
-              <Label>Onsite Fee (Non-Taxable)</Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="include-onsite-fee"
-                checked={includeOnsiteFee}
-                onCheckedChange={(checked) => setIncludeOnsiteFee(checked as boolean)}
-              />
-              <Label htmlFor="include-onsite-fee">Include onsite fee</Label>
-            </div>
-            {includeOnsiteFee && (
-              <div className="space-y-2">
-                <div className="flex items-center space-x-2">
-                  <Input
-                    type="number"
-                    value={onsiteFeePercent}
-                    onChange={(e) => setOnsiteFeePercent(Number(e.target.value))}
-                    placeholder="Onsite fee percentage"
-                    min="0"
-                    max="25"
-                    className="w-20"
-                  />
-                  <span className="stellar-body">% of building + options price</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="stellar-body">Onsite Fee ({onsiteFeePercent}% - Non-Taxable):</span>
-                  <span className="stellar-subheading">${calculateOnsiteFee().toLocaleString()}</span>
-                </div>
-                <Badge variant="secondary" className="text-blue-600">
-                  Onsite fees are not subject to sales tax
-                </Badge>
+          {removeFinishPackage && (
+            <div className="space-y-3">
+              <div className="flex items-center space-x-2">
+                <Wrench className="w-4 h-4" />
+                <Label>Onsite Fee (Non-Taxable)</Label>
               </div>
-            )}
-          </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="include-onsite-fee"
+                  checked={includeOnsiteFee}
+                  onCheckedChange={(checked) => setIncludeOnsiteFee(checked as boolean)}
+                />
+                <Label htmlFor="include-onsite-fee">Include onsite fee</Label>
+              </div>
+              {includeOnsiteFee && (
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-2">
+                    <Input
+                      type="number"
+                      value={onsiteFeePercent}
+                      onChange={(e) => setOnsiteFeePercent(Number(e.target.value))}
+                      placeholder="Onsite fee percentage"
+                      min="0"
+                      max="25"
+                      className="w-20"
+                    />
+                    <span className="stellar-body">% of building + options price</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="stellar-body">Onsite Fee ({onsiteFeePercent}% - Non-Taxable):</span>
+                    <span className="stellar-subheading">${calculateOnsiteFee().toLocaleString()}</span>
+                  </div>
+                  <Badge variant="secondary" className="text-blue-600">
+                    Onsite fees are not subject to sales tax
+                  </Badge>
+                </div>
+              )}
+            </div>
+          )}
 
           <Separator />
 
@@ -767,14 +781,26 @@ export function PricingStep() {
               <div className="flex items-center space-x-2 text-amber-600 text-sm">
                 <AlertCircle className="w-4 h-4" />
                 <span>
-                  {state.product?.productType === "partials" &&
-                  state.options?.some(
-                    (option) =>
-                      option.category === "Utilities" &&
-                      (option.name.toLowerCase().includes("plumbing") || option.name.toLowerCase().includes("septic")),
-                  )
-                    ? "RTO not available for partials with plumbing"
-                    : "RTO not available for this product type"}
+                  {(() => {
+                    const hasPlumbing =
+                      state.product?.productType === "partials" &&
+                      state.options?.some(
+                        (option) =>
+                          option.category === "Utilities" &&
+                          (option.name.toLowerCase().includes("plumbing") ||
+                            option.name.toLowerCase().includes("septic")),
+                      )
+                    if (!removeFinishPackage) {
+                      return "Delete Finish Package to enable RTO"
+                    }
+                    if (includeOnsiteFee) {
+                      return "Disable onsite fee to enable RTO"
+                    }
+                    if (hasPlumbing) {
+                      return "RTO not available for partials with plumbing"
+                    }
+                    return "RTO not available for this product type"
+                  })()}
                 </span>
               </div>
             )}

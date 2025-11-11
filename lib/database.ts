@@ -122,9 +122,15 @@ export class DatabaseService {
     const collection = await this.getRepsCollection()
     const newId = newEmail.toLowerCase()
 
-    // Ensure no duplicate
+    // If same as current, return existing doc without error
+    if (newId === id) {
+      const current = await collection.findOne({ id })
+      return current as unknown as SalesRep | null
+    }
+
+    // Ensure no duplicate (other than self)
     const existing = await collection.findOne({ id: newId })
-    if (existing) {
+    if (existing && existing.id !== id) {
       throw new Error("A rep with the new email already exists")
     }
 
