@@ -95,6 +95,74 @@ export function generateQuotePDF(quote: Quote) {
   yPos += 6
   doc.text(`Email: ${quote.salesRep.email}`, 20, yPos)
 
+  // Deal Information Section
+  if (quote.dealFields && (quote.dealFields.hasLand || quote.dealFields.timeframe || quote.dealFields.leadSource || quote.dealFields.creditScore || quote.dealFields.postalCode)) {
+    yPos += 18
+    yPos = addSectionHeader("DEAL INFORMATION", yPos)
+
+    doc.setFontSize(11)
+    doc.setFont("helvetica", "normal")
+    doc.setTextColor(...brandColors.dark)
+
+    // Helper function to format values for display
+    const formatHasLand = (value: string) => {
+      if (value === "yes") return "Yes"
+      if (value === "no") return "No"
+      return value
+    }
+
+    const formatTimeframe = (value: string) => {
+      const mapping: { [key: string]: string } = {
+        "0-3": "0-3 months",
+        "4-6": "4-6 months",
+        "7-12": "7-12 months",
+        "13+": "13+ months",
+      }
+      return mapping[value] || value
+    }
+
+    const formatCreditScore = (value: string) => {
+      // Keep the display format clean
+      return value
+    }
+
+    if (quote.dealFields.hasLand) {
+      doc.text(`Has Land: ${formatHasLand(quote.dealFields.hasLand)}`, 20, yPos)
+      yPos += 6
+    }
+    if (quote.dealFields.timeframe) {
+      doc.text(`Time Frame: ${formatTimeframe(quote.dealFields.timeframe)}`, 20, yPos)
+      yPos += 6
+    }
+    if (quote.dealFields.leadSource) {
+      doc.text(`Lead Source: ${quote.dealFields.leadSource}`, 20, yPos)
+      yPos += 6
+    }
+    if (quote.dealFields.creditScore) {
+      doc.text(`Credit Score: ${formatCreditScore(quote.dealFields.creditScore)}`, 20, yPos)
+      yPos += 6
+    }
+    if (quote.dealFields.postalCode) {
+      doc.text(`Postal Code: ${quote.dealFields.postalCode}`, 20, yPos)
+      yPos += 6
+    }
+    if (quote.estimateCloseDate) {
+      const closeDate = new Date(quote.estimateCloseDate)
+      doc.text(`Estimated Close Date: ${closeDate.toLocaleDateString()}`, 20, yPos)
+      yPos += 6
+    }
+  } else if (quote.estimateCloseDate) {
+    // If only estimateCloseDate exists without other dealFields
+    yPos += 18
+    yPos = addSectionHeader("DEAL INFORMATION", yPos)
+    doc.setFontSize(11)
+    doc.setFont("helvetica", "normal")
+    doc.setTextColor(...brandColors.dark)
+    const closeDate = new Date(quote.estimateCloseDate)
+    doc.text(`Estimated Close Date: ${closeDate.toLocaleDateString()}`, 20, yPos)
+    yPos += 6
+  }
+
   // Product Details Section
   yPos += 18
   yPos = addSectionHeader("PRODUCT DETAILS", yPos)

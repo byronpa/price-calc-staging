@@ -10,6 +10,14 @@ export interface CustomerInfo {
   email: string
 }
 
+export interface DealFields {
+  hasLand: "yes" | "no" | ""
+  timeframe: "0-3" | "4-6" | "7-12" | "13+" | ""
+  leadSource: "Expo" | "Call" | "Google" | "Facebook" | "Craigslist" | "Website" | "Chat" | "Walk-in" | "Referral" | "Repeat" | "Other" | "Rep Outbound" | ""
+  creditScore: "Bad 300-579" | "Fair 580-669" | "Good 670-739" | "Very Good 740-799" | "Excellent 800-850" | ""
+  postalCode: string
+}
+
 export interface SalesRepInfo {
   name: string
   phone: string
@@ -175,6 +183,7 @@ export interface Quote {
   certifiedBuild?: boolean // Add certified build flag
   rushBuild?: boolean // Add rush build flag
   customSize?: boolean // Add custom size flag
+  dealFields?: DealFields // Deal information fields
 }
 
 export interface WorkOrder extends Quote {

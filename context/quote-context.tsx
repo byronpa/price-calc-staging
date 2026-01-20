@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useReducer } from "react"
 import type {
   BuildingDimensions,
   CustomerInfo,
+  DealFields,
   DeliveryOption,
   ProductModel,
   PricingDetails,
@@ -31,6 +32,7 @@ interface QuoteState {
   certifiedBuild: boolean // Add certified build flag
   rushBuild: boolean // Add rush build flag
   customSize?: boolean
+  dealFields: Partial<DealFields>
 }
 
 type QuoteAction =
@@ -50,6 +52,7 @@ type QuoteAction =
   | { type: "SET_CERTIFIED_BUILD"; payload: boolean } // Add certified build action
   | { type: "SET_RUSH_BUILD"; payload: boolean } // Add rush build action
   | { type: "SET_CUSTOM_SIZE"; payload: boolean }
+  | { type: "SET_DEAL_FIELDS"; payload: Partial<DealFields> }
   | { type: "RESET_QUOTE" }
 
 const initialState: QuoteState = {
@@ -69,6 +72,7 @@ const initialState: QuoteState = {
   certifiedBuild: false, // Default to false
   rushBuild: false, // Default to false
   customSize: false,
+  dealFields: {},
 }
 
 function quoteReducer(state: QuoteState, action: QuoteAction): QuoteState {
@@ -105,6 +109,8 @@ function quoteReducer(state: QuoteState, action: QuoteAction): QuoteState {
       return { ...state, rushBuild: action.payload }
     case "SET_CUSTOM_SIZE":
       return { ...state, customSize: action.payload }
+    case "SET_DEAL_FIELDS":
+      return { ...state, dealFields: { ...state.dealFields, ...action.payload } }
     case "RESET_QUOTE":
       // Preserve salesRep so they don't have to re-select after a reset
       return { ...initialState, salesRep: state.salesRep }

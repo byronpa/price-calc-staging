@@ -13,6 +13,8 @@ import { FileText, Download, Mail, CalendarIcon, CheckCircle, Send, Loader2, Ale
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { format } from "date-fns"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Input } from "@/components/ui/input"
 
 export function FinalQuoteStep() {
   const { state, dispatch } = useQuote()
@@ -39,10 +41,38 @@ export function FinalQuoteStep() {
     })
   }
 
+  const handleDealFieldChange = (field: keyof typeof state.dealFields, value: string) => {
+    dispatch({
+      type: "SET_DEAL_FIELDS",
+      payload: { [field]: value },
+    })
+  }
+
   const handleSubmitToHubSpot = async () => {
     // Validate required fields
+    const missingFields: string[] = []
+    
     if (!estimateCloseDate) {
-      alert("❌ Error: Estimate Close Date is required for HubSpot submission.")
+      missingFields.push("Estimate Close Date")
+    }
+    if (!state.dealFields.hasLand || state.dealFields.hasLand === "") {
+      missingFields.push("Does the person have land")
+    }
+    if (!state.dealFields.timeframe || state.dealFields.timeframe === "") {
+      missingFields.push("Time frame")
+    }
+    if (!state.dealFields.leadSource || state.dealFields.leadSource === "") {
+      missingFields.push("Lead Source")
+    }
+    if (!state.dealFields.creditScore || state.dealFields.creditScore === "") {
+      missingFields.push("Credit Score")
+    }
+    if (!state.dealFields.postalCode || state.dealFields.postalCode.trim() === "") {
+      missingFields.push("Postal Code")
+    }
+
+    if (missingFields.length > 0) {
+      alert(`❌ Error: The following required fields must be filled before submitting to HubSpot:\n\n${missingFields.map(f => `• ${f}`).join("\n")}`)
       return
     }
 
@@ -61,7 +91,8 @@ export function FinalQuoteStep() {
           product: state.product,
           dimensions: state.dimensions,
           pricing: state.pricing,
-          estimateCloseDate: estimateCloseDate.toISOString(), // Add this line
+          estimateCloseDate: estimateCloseDate.toISOString(),
+          dealFields: state.dealFields,
         }),
       })
 
@@ -193,6 +224,8 @@ export function FinalQuoteStep() {
           totalOfPayments: state.rto?.totalOfPayments || 0,
         },
         notes: state.notes,
+        estimateCloseDate: estimateCloseDate ? estimateCloseDate.toISOString() : undefined,
+        dealFields: state.dealFields || undefined,
       }
 
       generateQuotePDF(quote)
@@ -636,6 +669,118 @@ export function FinalQuoteStep() {
           <CardTitle>Deal Information</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          {/* Required Deal Fields */}
+          <div className="space-y-4">
+            <div className="text-sm font-semibold text-wv-navy">Required Deal Information</div>
+            
+            {/* Has Land */}
+            <div className="space-y-2">
+              <Label htmlFor="hasLand" className="text-sm font-medium">
+                Does the person have land? <span className="text-red-500">*</span>
+              </Label>
+              <Select
+                value={state.dealFields.hasLand || ""}
+                onValueChange={(value) => handleDealFieldChange("hasLand", value)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select yes or no" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="yes">Yes</SelectItem>
+                  <SelectItem value="no">No</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Timeframe */}
+            <div className="space-y-2">
+              <Label htmlFor="timeframe" className="text-sm font-medium">
+                What is the time frame on the deal? <span className="text-red-500">*</span>
+              </Label>
+              <Select
+                value={state.dealFields.timeframe || ""}
+                onValueChange={(value) => handleDealFieldChange("timeframe", value)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select time frame" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="0-3">0-3 months</SelectItem>
+                  <SelectItem value="4-6">4-6 months</SelectItem>
+                  <SelectItem value="7-12">7-12 months</SelectItem>
+                  <SelectItem value="13+">13+ months</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Lead Source */}
+            <div className="space-y-2">
+              <Label htmlFor="leadSource" className="text-sm font-medium">
+                Lead Source <span className="text-red-500">*</span>
+              </Label>
+              <Select
+                value={state.dealFields.leadSource || ""}
+                onValueChange={(value) => handleDealFieldChange("leadSource", value)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select lead source" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Expo">Expo</SelectItem>
+                  <SelectItem value="Call">Call</SelectItem>
+                  <SelectItem value="Google">Google</SelectItem>
+                  <SelectItem value="Facebook">Facebook</SelectItem>
+                  <SelectItem value="Craigslist">Craigslist</SelectItem>
+                  <SelectItem value="Website">Website</SelectItem>
+                  <SelectItem value="Chat">Chat</SelectItem>
+                  <SelectItem value="Walk-in">Walk-in</SelectItem>
+                  <SelectItem value="Referral">Referral</SelectItem>
+                  <SelectItem value="Repeat">Repeat</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
+                  <SelectItem value="Rep Outbound">Rep Outbound</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Credit Score */}
+            <div className="space-y-2">
+              <Label htmlFor="creditScore" className="text-sm font-medium">
+                Credit Score <span className="text-red-500">*</span>
+              </Label>
+              <Select
+                value={state.dealFields.creditScore || ""}
+                onValueChange={(value) => handleDealFieldChange("creditScore", value)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select credit score range" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Bad 300-579">Bad 300-579</SelectItem>
+                  <SelectItem value="Fair 580-669">Fair 580-669</SelectItem>
+                  <SelectItem value="Good 670-739">Good 670-739</SelectItem>
+                  <SelectItem value="Very Good 740-799">Very Good 740-799</SelectItem>
+                  <SelectItem value="Excellent 800-850">Excellent 800-850</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Postal Code */}
+            <div className="space-y-2">
+              <Label htmlFor="postalCode" className="text-sm font-medium">
+                Postal Code <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="postalCode"
+                value={state.dealFields.postalCode || ""}
+                onChange={(e) => handleDealFieldChange("postalCode", e.target.value)}
+                placeholder="Enter postal code"
+                maxLength={10}
+              />
+            </div>
+          </div>
+
+          <Separator />
+
           {/* Estimate Close Date - Required Field */}
           <div className="space-y-2">
             <Label htmlFor="estimate-close-date" className="text-sm font-medium">
@@ -685,7 +830,21 @@ export function FinalQuoteStep() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Button
           onClick={handleSubmitToHubSpot}
-          disabled={isSubmittingToHubSpot || hubSpotSubmitted || !estimateCloseDate}
+          disabled={
+            isSubmittingToHubSpot ||
+            hubSpotSubmitted ||
+            !estimateCloseDate ||
+            !state.dealFields.hasLand ||
+            state.dealFields.hasLand === "" ||
+            !state.dealFields.timeframe ||
+            state.dealFields.timeframe === "" ||
+            !state.dealFields.leadSource ||
+            state.dealFields.leadSource === "" ||
+            !state.dealFields.creditScore ||
+            state.dealFields.creditScore === "" ||
+            !state.dealFields.postalCode ||
+            state.dealFields.postalCode.trim() === ""
+          }
           className="stellar-button-primary"
         >
           {isSubmittingToHubSpot ? (

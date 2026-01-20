@@ -99,6 +99,30 @@ function getDealStage(productType: string): string {
   return result
 }
 
+/**
+ * Helper function to get HubSpot deal property names
+ * You can use this to find the correct property names in your HubSpot account
+ * Call: GET /api/hubspot/deal-properties to see all available properties
+ */
+async function getHubSpotDealProperties(): Promise<string[]> {
+  try {
+    const response = await fetch(`${HUBSPOT_API_BASE}/crm/v3/properties/deals`, {
+      headers: {
+        Authorization: `Bearer ${HUBSPOT_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+    })
+    if (response.ok) {
+      const data = await response.json()
+      return data.results?.map((prop: any) => prop.name) || []
+    }
+    return []
+  } catch (error) {
+    console.error("Error fetching HubSpot deal properties:", error)
+    return []
+  }
+}
+
 function mapStateToFullName(stateCode: string): string {
   const stateMapping: { [key: string]: string } = {
     AL: "Alabama",
@@ -158,12 +182,36 @@ function mapStateToFullName(stateCode: string): string {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { customer, salesRep, selectedProductType, product, dimensions, pricing, estimateCloseDate } = body
+    const { customer, salesRep, selectedProductType, product, dimensions, pricing, estimateCloseDate, dealFields } = body
 
     console.log(`Processing HubSpot submission for customer: ${customer.firstName} ${customer.lastName}`)
     console.log(`Sales rep email: ${salesRep.email}`)
     console.log(`Product type received: "${selectedProductType}"`)
     console.log(`Estimate close date: ${estimateCloseDate}`)
+    console.log(`Deal fields:`, dealFields)
+
+    // Validate required deal fields
+    if (
+      !dealFields ||
+      !dealFields.hasLand ||
+      dealFields.hasLand === "" ||
+      !dealFields.timeframe ||
+      dealFields.timeframe === "" ||
+      !dealFields.leadSource ||
+      dealFields.leadSource === "" ||
+      !dealFields.creditScore ||
+      dealFields.creditScore === "" ||
+      !dealFields.postalCode ||
+      dealFields.postalCode.trim() === ""
+    ) {
+      return NextResponse.json(
+        {
+          error: "Missing required deal fields",
+          details: "All required deal fields must be provided and not empty: hasLand, timeframe, leadSource, creditScore, postalCode",
+        },
+        { status: 400 },
+      )
+    }
 
     // Get HubSpot owner ID from sales rep email
     const hubspotOwnerId = await getHubSpotOwnerIdByEmail(salesRep.email)
@@ -307,6 +355,83 @@ export async function POST(request: NextRequest) {
       console.log(`Setting close date to: ${closeDate.toISOString()} (${closeDate.getTime()})`)
     }
 
+    // Add required deal fields to HubSpot deal properties
+    // HubSpot property names from export screenshot provided by HubSpot dev team
+    const hubspotPropertyNames = {
+      hasLand: "land_owner_", // Enumeration: "Yes" or "No" (with trailing underscore)
+      timeframe: "time_to_purchase", // Enumeration: "0-3 months", "4-6 months", "7-12", "13+"
+      leadSource: "lead_source", // Enumeration: "Expo", "Call", "Google", etc.
+      creditScore: "what_is_your_credit_score", // No trailing underscore
+      postalCode: "zip", // String type
+    }
+
+    // Helper function to map timeframe values to HubSpot enumeration values
+    function mapTimeframeToHubSpot(timeframe: string): string {
+      const mapping: { [key: string]: string } = {
+        "0-3": "0-3 months",
+        "4-6": "4-6 months",
+        "7-12": "7-12",
+        "13+": "13+",
+      }
+      return mapping[timeframe] || timeframe
+    }
+
+    // Helper function to map lead source values to HubSpot enumeration values
+    function mapLeadSourceToHubSpot(leadSource: string): string {
+      // Map "Rep Outbound" to "Rep - Out Bound" (HubSpot uses spaces and hyphen)
+      if (leadSource === "Rep Outbound") {
+        return "Rep - Out Bound"
+      }
+      return leadSource
+    }
+
+    // Helper function to map credit score values to HubSpot enumeration values
+    // Note: The API accepts different values than what's shown in the export
+    // API allowed values: Bad (300-629), Fair (630-689), Good (690-719), Very Good (740-799), Excellent (720-850)
+    function mapCreditScoreToHubSpot(creditScore: string): string {
+      // Map our form values to HubSpot API's exact enumeration values
+      const mapping: { [key: string]: string } = {
+        "Bad 300-579": "Bad (300-629)", // API uses shorter form
+        "Fair 580-669": "Fair (630-689)", // API uses shorter form
+        "Good 670-739": "Good (690-719)", // API uses shorter form
+        "Very Good 740-799": "Very Good (740-799)", // Matches
+        "Excellent 800-850": "Excellent (720-850)", // API uses different range
+      }
+      return mapping[creditScore] || creditScore
+    }
+
+    // Track which properties we're attempting to set for logging
+    const propertiesToSet: any = {}
+
+    // Add the required deal fields to the deal properties
+    if (dealFields.hasLand) {
+      // Map "yes"/"no" to "Option 1"/"Option 2" (HubSpot uses Option 1 = Yes, Option 2 = No)
+      const landValue = dealFields.hasLand === "yes" ? "Option 1" : "Option 2"
+      dealProperties[hubspotPropertyNames.hasLand] = landValue
+      propertiesToSet.hasLand = landValue
+    }
+    if (dealFields.timeframe) {
+      const timeframeValue = mapTimeframeToHubSpot(dealFields.timeframe)
+      dealProperties[hubspotPropertyNames.timeframe] = timeframeValue
+      propertiesToSet.timeframe = timeframeValue
+    }
+    if (dealFields.leadSource) {
+      const leadSourceValue = mapLeadSourceToHubSpot(dealFields.leadSource)
+      dealProperties[hubspotPropertyNames.leadSource] = leadSourceValue
+      propertiesToSet.leadSource = leadSourceValue
+    }
+    if (dealFields.creditScore) {
+      const creditScoreValue = mapCreditScoreToHubSpot(dealFields.creditScore)
+      dealProperties[hubspotPropertyNames.creditScore] = creditScoreValue
+      propertiesToSet.creditScore = creditScoreValue
+    }
+    if (dealFields.postalCode) {
+      dealProperties[hubspotPropertyNames.postalCode] = dealFields.postalCode
+      propertiesToSet.postalCode = dealFields.postalCode
+    }
+    
+    console.log(`Setting deal properties with mapped values:`, propertiesToSet)
+
     // Set pipeline - HubSpot uses 'pipeline' property for pipeline ID
     if (pipelineId !== "default") {
       dealProperties.pipeline = pipelineId
@@ -348,6 +473,62 @@ export async function POST(request: NextRequest) {
         const minimalDealProperties: any = {
           dealname: dealName,
           amount: pricing?.total || 0,
+        }
+
+        // Add required deal fields even in minimal retry
+        // Use the same property name mapping and value mapping as above
+        const hubspotPropertyNames = {
+          hasLand: "land_owner_", // With trailing underscore
+          timeframe: "time_to_purchase",
+          leadSource: "lead_source",
+          creditScore: "what_is_your_credit_score", // No trailing underscore
+          postalCode: "zip",
+        }
+
+        // Helper functions for value mapping (same as above)
+        function mapTimeframeToHubSpot(timeframe: string): string {
+          const mapping: { [key: string]: string } = {
+            "0-3": "0-3 months",
+            "4-6": "4-6 months",
+            "7-12": "7-12",
+            "13+": "13+",
+          }
+          return mapping[timeframe] || timeframe
+        }
+
+        function mapLeadSourceToHubSpot(leadSource: string): string {
+          if (leadSource === "Rep Outbound") {
+            return "Rep - Out Bound"
+          }
+          return leadSource
+        }
+
+        function mapCreditScoreToHubSpot(creditScore: string): string {
+          // API allowed values: Bad (300-629), Fair (630-689), Good (690-719), Very Good (740-799), Excellent (720-850)
+          const mapping: { [key: string]: string } = {
+            "Bad 300-579": "Bad (300-629)",
+            "Fair 580-669": "Fair (630-689)",
+            "Good 670-739": "Good (690-719)",
+            "Very Good 740-799": "Very Good (740-799)",
+            "Excellent 800-850": "Excellent (720-850)",
+          }
+          return mapping[creditScore] || creditScore
+        }
+
+        if (dealFields.hasLand) {
+          minimalDealProperties[hubspotPropertyNames.hasLand] = dealFields.hasLand === "yes" ? "Option 1" : "Option 2"
+        }
+        if (dealFields.timeframe) {
+          minimalDealProperties[hubspotPropertyNames.timeframe] = mapTimeframeToHubSpot(dealFields.timeframe)
+        }
+        if (dealFields.leadSource) {
+          minimalDealProperties[hubspotPropertyNames.leadSource] = mapLeadSourceToHubSpot(dealFields.leadSource)
+        }
+        if (dealFields.creditScore) {
+          minimalDealProperties[hubspotPropertyNames.creditScore] = mapCreditScoreToHubSpot(dealFields.creditScore)
+        }
+        if (dealFields.postalCode) {
+          minimalDealProperties[hubspotPropertyNames.postalCode] = dealFields.postalCode
         }
 
         // Set the owner ID if found
