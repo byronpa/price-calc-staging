@@ -1,15 +1,53 @@
 "use client"
 
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useQuote } from "@/context/quote-context"
-import { productModels } from "@/data/wolf-valley-products"
 import type { ProductModel } from "@/types/quote"
+import { Loader2 } from "lucide-react"
 
 export function BuildingSelectionStep() {
   const { state, dispatch } = useQuote()
+  const [productModels, setProductModels] = useState<ProductModel[]>([])
+  const [isLoading, setIsLoading] = useState(true)
 
-  const handleBuildingSelect = (building: ProductModel) => {
+  // Fetch all models from database
+  useEffect(() => {
+    const fetchModels = async () => {
+      try {
+        setIsLoading(true)
+        const response = await fetch("/api/models")
+        const data = await response.json()
+
+        if (data.success) {
+          setProductModels(data.models || [])
+        }
+      } catch (err) {
+        console.error("Error fetching models:", err)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    fetchModels()
+  }, [])
+
+  const handleBuildingSelect = async (building: ProductModel) => {
+    // Save model to database if it doesn't exist
+    try {
+      await fetch("/api/models", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(building),
+      })
+      // Continue even if save fails
+    } catch (err) {
+      console.error("Error saving model:", err)
+    }
+
     dispatch({ type: "SET_PRODUCT", payload: building })
   }
 
@@ -28,8 +66,14 @@ export function BuildingSelectionStep() {
           <CardTitle>Select Building Type</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {productModels.map((building) => (
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+              <span className="ml-2 text-gray-600">Loading models...</span>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {productModels.map((building) => (
               <Card
                 key={building.id}
                 className={`cursor-pointer transition-all hover:shadow-md ${
@@ -43,8 +87,9 @@ export function BuildingSelectionStep() {
                   <p className="text-sm text-gray-600 mt-1">Base Price</p>
                 </CardContent>
               </Card>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 

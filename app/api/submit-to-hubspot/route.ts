@@ -189,6 +189,7 @@ export async function POST(request: NextRequest) {
     console.log(`Product type received: "${selectedProductType}"`)
     console.log(`Estimate close date: ${estimateCloseDate}`)
     console.log(`Deal fields:`, dealFields)
+    console.log(`Pricing object:`, JSON.stringify(pricing, null, 2))
 
     // Validate required deal fields
     if (
@@ -341,9 +342,16 @@ export async function POST(request: NextRequest) {
     const model = product ? product.name : ""
     const dealName = `${customer.firstName} ${customer.lastName} ${size} ${model} ${productInterest}`.trim()
 
+    // Calculate full deal amount (before down payment)
+    // pricing.total already subtracts downPayment, so we need to add it back
+    const downPayment = pricing?.downPayment || 0
+    const pricingTotal = pricing?.total || 0
+    const fullDealAmount = pricingTotal + downPayment
+    console.log(`Deal amount calculation: pricing.total=${pricingTotal}, downPayment=${downPayment}, fullDealAmount=${fullDealAmount}`)
+
     const dealProperties: any = {
       dealname: dealName,
-      amount: pricing?.total || 0,
+      amount: fullDealAmount,
       dealstage: dealStage,
     }
 
@@ -470,9 +478,13 @@ export async function POST(request: NextRequest) {
       if (errorText.includes("pipeline") || errorText.includes("dealstage") || errorText.includes("INVALID_OPTION")) {
         console.log("Pipeline/stage error detected, retrying with minimal properties...")
 
+        // Calculate full deal amount (before down payment) for retry
+        const retryDownPayment = pricing?.downPayment || 0
+        const retryFullDealAmount = (pricing?.total || 0) + retryDownPayment
+
         const minimalDealProperties: any = {
           dealname: dealName,
-          amount: pricing?.total || 0,
+          amount: retryFullDealAmount,
         }
 
         // Add required deal fields even in minimal retry
@@ -702,12 +714,16 @@ async function handleDealSuccess(
     }
   }
 
+  // Calculate full deal amount for response
+  const responseDownPayment = pricing?.downPayment || 0
+  const responseFullDealAmount = (pricing?.total || 0) + responseDownPayment
+
   return NextResponse.json({
     success: true,
     hubspotContactId: contactId,
     hubspotDealId: dealResult.id,
     dealName: dealName,
-    dealAmount: pricing?.total || 0,
+    dealAmount: responseFullDealAmount,
     pipelineId: pipelineId,
     pipelineSet: verificationData?.properties?.pipeline === pipelineId,
     ownerAssigned: !!hubspotOwnerId && verificationData?.properties?.hubspot_owner_id === hubspotOwnerId,
