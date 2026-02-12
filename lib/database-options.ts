@@ -154,6 +154,16 @@ export class OptionsDatabase {
     }
   }
 
+  static async getOptionById(id: string): Promise<OptionItem | null> {
+    try {
+      const collection = await this.getOptionsCollection()
+      return await collection.findOne({ id })
+    } catch (error) {
+      console.error(`Error fetching option with id ${id}:`, error)
+      throw error
+    }
+  }
+
   static async createOption(option: Omit<OptionItem, "_id" | "createdAt" | "updatedAt">): Promise<OptionItem> {
     try {
       const collection = await this.getOptionsCollection()
@@ -169,6 +179,36 @@ export class OptionsDatabase {
       return { ...newOption, _id: result.insertedId.toString() }
     } catch (error) {
       console.error("Error creating option:", error)
+      throw error
+    }
+  }
+
+  static async updateOption(id: string, updates: Partial<Omit<OptionItem, "_id" | "id" | "createdAt">>): Promise<boolean> {
+    try {
+      const collection = await this.getOptionsCollection()
+      const result = await collection.updateOne(
+        { id },
+        {
+          $set: {
+            ...updates,
+            updatedAt: new Date(),
+          },
+        },
+      )
+      return result.modifiedCount > 0
+    } catch (error) {
+      console.error(`Error updating option ${id}:`, error)
+      throw error
+    }
+  }
+
+  static async deleteOption(id: string): Promise<boolean> {
+    try {
+      const collection = await this.getOptionsCollection()
+      const result = await collection.deleteOne({ id })
+      return result.deletedCount > 0
+    } catch (error) {
+      console.error(`Error deleting option ${id}:`, error)
       throw error
     }
   }

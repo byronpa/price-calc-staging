@@ -3,9 +3,10 @@
 import type React from "react"
 
 import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
 import { useQuote } from "@/context/quote-context"
 import { useAuth } from "@/context/auth-context"
-import { isAdmin as isAdminRole } from "@/lib/roles"
+import { isAdmin as isAdminRole, isCFO } from "@/lib/roles"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -14,7 +15,7 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
-import { Settings, Upload, Download, AlertCircle, CheckCircle, FileText, X, Loader2 } from "lucide-react"
+import { Settings, Upload, Download, AlertCircle, CheckCircle, FileText, X, Loader2, Edit } from "lucide-react"
 import { tinyHomeOptions, calculateTinyHomeOptionPrice } from "@/data/tiny-home-options"
 import { shedOptions, calculateShedOptionPrice } from "@/data/shed-options"
 import { cabinShellOptions, calculateCabinShellOptionPrice } from "@/data/cabin-shell-options"
@@ -32,6 +33,7 @@ import {
 export function OptionsStep() {
   const { state, dispatch } = useQuote()
   const { user } = useAuth()
+  const router = useRouter()
   const basePrice = state.product?.basePrice ?? 0
   const [selectedOptions, setSelectedOptions] = useState<QuoteOption[]>(state.options || [])
   const [optionQuantities, setOptionQuantities] = useState<Record<string, number>>({})
@@ -70,6 +72,7 @@ export function OptionsStep() {
 
   // Admin check via centralized roles helper
   const isAdmin = isAdminRole(user?.email)
+  const isCFOUser = isCFO(user?.email)
 
   useEffect(() => {
     const loadOptionsFromDatabase = async () => {
@@ -786,9 +789,24 @@ export function OptionsStep() {
     <div className="space-y-6">
       {/* Header */}
       <div className="text-center space-y-2">
-        <div className="flex items-center justify-center space-x-2">
-          <Settings className="w-6 h-6 text-wv-red" />
-          <h2 className="stellar-heading text-2xl text-wv-navy">Options & Upgrades</h2>
+        <div className="flex items-center justify-between">
+          <div className="flex-1"></div>
+          <div className="flex items-center justify-center space-x-2 flex-1">
+            <Settings className="w-6 h-6 text-wv-red" />
+            <h2 className="stellar-heading text-2xl text-wv-navy">Options & Upgrades</h2>
+          </div>
+          <div className="flex-1 flex justify-end">
+            {isCFOUser && (
+              <Button
+                variant="outline"
+                onClick={() => router.push("/options")}
+                className="flex items-center gap-2"
+              >
+                <Edit className="w-4 h-4" />
+                Edit Options
+              </Button>
+            )}
+          </div>
         </div>
         <p className="stellar-body text-wv-gray">
           Customize your {state.product?.name} with additional options and services
