@@ -1,10 +1,7 @@
-import jsPDFImport from "jspdf"
-import type { Quote, PricingDetails } from "@/types/quote"
-import { REDUCTION_PCT } from "@/lib/pricing-constants"
+import jsPDF from "jspdf"
+import type { Quote } from "@/types/quote"
 
-const jsPDF = jsPDFImport as new (options?: unknown) => any
 export function generateQuotePDF(quote: Quote) {
-  const pricing = quote.pricing as PricingDetails
   const doc = new jsPDF()
 
   // Wolf Valley Brand Colors (from color palette)
@@ -310,7 +307,7 @@ export function generateQuotePDF(quote: Quote) {
     
     if (quote.pricing.deletions.finish) {
       yPos += 7
-      const deletionAmount = Math.round((subtotalBeforeFees * REDUCTION_PCT.finishPackage) / 100)
+      const deletionAmount = Math.round(subtotalBeforeFees * 0.15)
       doc.setTextColor(34, 139, 34) // Green color for discounts
       doc.text("Delete Finish Package:", 20, yPos)
       doc.text(`-$${deletionAmount.toLocaleString()}`, 165, yPos)
@@ -319,7 +316,7 @@ export function generateQuotePDF(quote: Quote) {
     
     if (quote.pricing.deletions.insulation) {
       yPos += 7
-      const deletionAmount = Math.round((subtotalBeforeFees * REDUCTION_PCT.insulation) / 100)
+      const deletionAmount = Math.round(subtotalBeforeFees * 0.03)
       doc.setTextColor(34, 139, 34)
       doc.text("Delete Insulation:", 20, yPos)
       doc.text(`-$${deletionAmount.toLocaleString()}`, 165, yPos)
@@ -328,7 +325,7 @@ export function generateQuotePDF(quote: Quote) {
     
     if (quote.pricing.deletions.electrical) {
       yPos += 7
-      const deletionAmount = Math.round((subtotalBeforeFees * REDUCTION_PCT.electrical) / 100)
+      const deletionAmount = Math.round(subtotalBeforeFees * 0.04)
       doc.setTextColor(34, 139, 34)
       doc.text("Delete Electrical:", 20, yPos)
       doc.text(`-$${deletionAmount.toLocaleString()}`, 165, yPos)
@@ -337,21 +334,12 @@ export function generateQuotePDF(quote: Quote) {
     
     if (quote.pricing.deletions.interior) {
       yPos += 7
-      const deletionAmount = Math.round((subtotalBeforeFees * REDUCTION_PCT.interiorFraming) / 100)
+      const deletionAmount = Math.round(subtotalBeforeFees * 0.05)
       doc.setTextColor(34, 139, 34)
       doc.text("Delete Interior Framing:", 20, yPos)
       doc.text(`-$${deletionAmount.toLocaleString()}`, 165, yPos)
       doc.setTextColor(...brandColors.dark)
     }
-  }
-
-  // Sales rep discount (on base only) – show so breakdown matches app
-  if (pricing.discount > 0 && pricing.discountAmount > 0) {
-    yPos += 7
-    doc.setTextColor(34, 139, 34)
-    doc.text(`Discount (${pricing.discount}% on base):`, 20, yPos)
-    doc.text(`-$${pricing.discountAmount.toLocaleString()}`, 165, yPos)
-    doc.setTextColor(...brandColors.dark)
   }
 
   // Subtotal
@@ -405,15 +393,6 @@ export function generateQuotePDF(quote: Quote) {
     doc.text(`Tax (${(quote.pricing.taxRate).toFixed(2)}% on taxable items):`, 20, yPos)
     doc.setTextColor(...brandColors.secondary)
     doc.text(`$${quote.pricing.taxAmount.toLocaleString()}`, 165, yPos)
-    doc.setTextColor(...brandColors.dark)
-  }
-
-  // Down payment (deduction)
-  if ((pricing.downPayment || 0) > 0) {
-    yPos += 7
-    doc.setTextColor(34, 139, 34)
-    doc.text("Down Payment:", 20, yPos)
-    doc.text(`-$${(pricing.downPayment || 0).toLocaleString()}`, 165, yPos)
     doc.setTextColor(...brandColors.dark)
   }
 

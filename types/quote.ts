@@ -150,7 +150,25 @@ export interface Quote {
     wallHeight: number
   }
   options: QuoteOption[]
-  pricing: PricingDetails
+  pricing: {
+    subtotal: number
+    taxRate: number
+    taxAmount: number
+    deliveryPrice: number
+    onsiteFee?: number
+    onsiteFeePercent?: number
+    certifiedBuildFee?: number
+    certifiedBuildPercent?: number
+    rushBuildFee?: number
+    rushBuildPercent?: number
+    total: number
+    deletions?: {
+      finish: boolean
+      insulation: boolean
+      electrical: boolean
+      interior: boolean
+    }
+  }
   rto: {
     enabled: boolean
     downPayment: number
