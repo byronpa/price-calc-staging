@@ -1,5 +1,6 @@
 import jsPDF from "jspdf"
 import type { Quote } from "@/types/quote"
+import { optionsForQuoteDisplay } from "@/types/quote"
 
 export function generateQuotePDF(quote: Quote) {
   const doc = new jsPDF()
@@ -204,8 +205,9 @@ export function generateQuotePDF(quote: Quote) {
     doc.text(`Bathrooms: ${quote.product.bathrooms}`, 20, yPos)
   }
 
-  // Selected Options Section
-  if (quote.options && quote.options.length > 0) {
+  // Selected Options Section (exclude color-only options; they do not affect price)
+  const optionsToShow = quote.options ? optionsForQuoteDisplay(quote.options) : []
+  if (optionsToShow.length > 0) {
     yPos += 18
 
     if (yPos > 260) {
@@ -219,7 +221,7 @@ export function generateQuotePDF(quote: Quote) {
     doc.setFont("helvetica", "normal")
     doc.setTextColor(...brandColors.dark)
 
-    quote.options.forEach((option) => {
+    optionsToShow.forEach((option) => {
       if (yPos > 270) {
         doc.addPage()
         yPos = 20
@@ -291,10 +293,10 @@ export function generateQuotePDF(quote: Quote) {
     doc.setTextColor(...brandColors.dark)
   }
 
-  // Options
-  if (quote.options && quote.options.length > 0) {
+  // Options (use same filtered list as SELECTED OPTIONS for consistency)
+  if (optionsToShow.length > 0) {
     yPos += 7
-    const optionsTotal = quote.options.reduce((sum, opt) => sum + opt.price, 0)
+    const optionsTotal = optionsToShow.reduce((sum, opt) => sum + opt.price, 0)
     doc.text("Options & Upgrades:", 20, yPos)
     doc.setTextColor(...brandColors.secondary)
     doc.text(`$${optionsTotal.toLocaleString()}`, 165, yPos)

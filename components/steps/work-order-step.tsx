@@ -8,6 +8,7 @@ import { useWolfValleyQuote } from "@/context/wolf-valley-quote-context"
 import { submitToHubSpot } from "@/utils/hubspot-integration"
 import { generateQuotePDF } from "@/utils/pdf-generator"
 import { Download, CheckCircle } from "lucide-react"
+import { optionsForQuoteDisplay } from "@/types/quote"
 
 export function WorkOrderStep() {
   const { state, dispatch } = useWolfValleyQuote()
@@ -16,6 +17,7 @@ export function WorkOrderStep() {
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false)
 
   const selectedOptions = state.options.filter((opt) => opt.selected)
+  const displayOptions = optionsForQuoteDisplay(selectedOptions)
 
   const handleNotesChange = (value: string) => {
     setNotes(value)
@@ -240,15 +242,15 @@ export function WorkOrderStep() {
         </CardContent>
       </Card>
 
-      {/* Selected Options */}
-      {selectedOptions.length > 0 && (
+      {/* Selected Options (exclude color-only options from display) */}
+      {displayOptions.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="text-lg">Selected Options</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              {selectedOptions.map((option) => (
+              {displayOptions.map((option) => (
                 <div key={option.id} className="flex justify-between text-sm">
                   <span>{option.name}</span>
                   <span>{option.price === 0 ? "Included" : `$${option.price.toLocaleString()}`}</span>
@@ -272,7 +274,7 @@ export function WorkOrderStep() {
             </div>
             <div className="flex justify-between">
               <span>Options & Upgrades:</span>
-              <span>${selectedOptions.reduce((sum, opt) => sum + opt.price, 0).toLocaleString()}</span>
+              <span>${displayOptions.reduce((sum, opt) => sum + opt.price, 0).toLocaleString()}</span>
             </div>
             {state.delivery && (
               <div className="flex justify-between">

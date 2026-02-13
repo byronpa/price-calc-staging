@@ -260,3 +260,13 @@ export type QuoteAction =
   | { type: "SET_CERTIFIED_BUILD"; payload: boolean } // Add certified build action
   | { type: "SET_RUSH_BUILD"; payload: boolean } // Add rush build action
   | { type: "RESET" }
+
+/** Options with category ending in '-color' are display-only (e.g. roof/siding/trim colors) and are hidden from quote/PDF. */
+export function isColorOption(option: { category?: string }): boolean {
+  return Boolean(option.category?.endsWith("-color"))
+}
+
+/** Exclude color-only options from final quote and PDF display (they do not affect price). */
+export function optionsForQuoteDisplay<T extends { category?: string }>(options: T[]): T[] {
+  return options.filter((opt) => !isColorOption(opt))
+}

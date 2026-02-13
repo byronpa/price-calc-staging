@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Calculator, Truck, Home, CreditCard, AlertCircle, Wrench, Award, Zap } from "lucide-react"
+import { optionsForQuoteDisplay } from "@/types/quote"
 
 // Tax rates by state
 const TAX_RATES: Record<string, number> = {
@@ -365,11 +366,11 @@ export function PricingStep() {
             </div>
           )}
 
-          {/* Selected Options */}
-          {state.options && state.options.length > 0 && (
+          {/* Selected Options (exclude color-only options from display) */}
+          {state.options && optionsForQuoteDisplay(state.options).length > 0 && (
             <div className="space-y-2">
               <div className="stellar-subheading text-wv-navy">Options & Upgrades:</div>
-              {state.options.map((option) => (
+              {optionsForQuoteDisplay(state.options).map((option) => (
                 <div key={option.id} className="flex justify-between items-center pl-4">
                   <span className="stellar-body text-sm">{option.name}</span>
                   <span className="stellar-body text-sm">${(option.price || 0).toLocaleString()}</span>

@@ -15,6 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { format } from "date-fns"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
+import { optionsForQuoteDisplay } from "@/types/quote"
 
 export function FinalQuoteStep() {
   const { state, dispatch } = useQuote()
@@ -517,13 +518,13 @@ export function FinalQuoteStep() {
             </div>
           )}
 
-          {/* Selected Options */}
-          {state.options && state.options.length > 0 && (
+          {/* Selected Options (exclude color-only options from display) */}
+          {state.options && optionsForQuoteDisplay(state.options).length > 0 && (
             <div className="space-y-3">
               <Separator />
               <div className="stellar-subheading text-wv-navy">Selected Options & Upgrades:</div>
               <div className="space-y-2">
-                {state.options.map((option) => (
+                {optionsForQuoteDisplay(state.options).map((option) => (
                   <div key={option.id} className="flex justify-between items-center">
                     <span className="stellar-body text-sm">{option.name}</span>
                     <span className="stellar-body text-sm font-semibold">{formatCurrency(option.price || 0)}</span>
