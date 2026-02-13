@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Calculator, Truck, Home, CreditCard, AlertCircle, Wrench, Award, Zap } from "lucide-react"
+import { REDUCTION_PCT } from "@/lib/pricing-constants"
 
 // Tax rates by state
 const TAX_RATES: Record<string, number> = {
@@ -45,14 +46,6 @@ export function PricingStep() {
   const [removeInsulation, setRemoveInsulation] = useState(state.pricing?.deletions?.insulation || false)
   const [removeElectrical, setRemoveElectrical] = useState(state.pricing?.deletions?.electrical || false)
   const [removeInteriorFraming, setRemoveInteriorFraming] = useState(state.pricing?.deletions?.interior || false)
-
-  // Reduction percentages (tweak as needed)
-  const REDUCTION_PCT = {
-    finishPackage: 15, // % of subtotal before fees
-    insulation: 3,
-    electrical: 4,
-    interiorFraming: 5,
-  }
 
   // Get tax rate for customer's state
   const getTaxRate = () => {
@@ -171,7 +164,8 @@ export function PricingStep() {
     return Math.round(basePrice * (discountPercent / 100))
   }
 
-  // Calculate subtotal (base price with discount + options)
+  // Subtotal = (Base − Discount) + Options − Reductions
+  // Discount applies to base only. Reductions are % of (base + options).
   const calculateSubtotal = () => {
     const basePrice = calculateBasePrice()
     const optionsTotal = state.options?.reduce((sum, option) => sum + (option.price || 0), 0) || 0
