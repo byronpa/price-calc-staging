@@ -10,11 +10,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Valid email address is required" }, { status: 400 })
     }
 
-    // Validate email domain - only Wolf Valley Buildings employees
-    if (!email.toLowerCase().endsWith("@wolfvalleybuildings.com")) {
+    // Validate email domain - whitelisted domains only
+    const allowedDomains = ["@wolfvalleybuildings.com", "@goldmineshedsales.com"]
+    const emailLower = email.toLowerCase()
+    const isAllowed = allowedDomains.some((domain) => emailLower.endsWith(domain))
+    if (!isAllowed) {
       return NextResponse.json(
         {
-          error: "Only Wolf Valley Buildings email addresses are allowed",
+          error: "Only whitelisted email addresses are allowed",
         },
         { status: 400 },
       )
